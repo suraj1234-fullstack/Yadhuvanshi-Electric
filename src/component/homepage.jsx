@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import Admin from './Admin';
 import yelogo from '../assets/logo.jpeg';
+import Product from './products'
 
 // const INITIAL_PRODUCTS = [
 
@@ -15,6 +16,10 @@ const normalizeProduct = (p) => ({
   name: p.name || '',
   category: p.category || 'Control Panels',
   brand: p.brand || 'Yaduvanshi Electronics',
+      price: p.price !== undefined && p.price !== null && String(p.price).trim() !== ''
+    ? (String(p.price).includes('₹') || String(p.price).toLowerCase().includes('rs') ? String(p.price).trim() : `₹${String(p.price).trim()}`)
+    : '',
+
   specs: Array.isArray(p.specs)
     ? p.specs.map((s) => `${s.label}: ${s.value}`).join(' | ')
     : p.specs || '',
@@ -41,17 +46,21 @@ const Homepage = () => {
 
   
 
-  // States
-  // const [products, setProducts] = useState(() => {
-  //   const saved = localStorage.getItem('ye_catalog_products');
-  //   return saved ? JSON.parse(saved) : INITIAL_PRODUCTS;
-  // });
+  
 
 
   // --- ISKE AAS-PAAS ---
-  const [products, setProducts] = useState([]);
-  const [loadingProducts, setLoadingProducts] = useState(true);
-// --- YAHAAN TAK ---
+  
+      const [products, setProducts] = useState(() => {
+    try {
+      const cached = localStorage.getItem('ye_products_cache_v1');
+      const parsed = cached ? JSON.parse(cached) : null;
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+  const [loadingProducts, setLoadingProducts] = useState(false);
 
 
   const [inquiryList, setInquiryList] = useState([]);
@@ -60,6 +69,8 @@ const Homepage = () => {
   const [activeTab, setActiveTab] = useState('catalog'); // 'catalog' | 'inquiry' | 'admin'
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [selectedProductModal, setSelectedProductModal] = useState(null);
+    const [selectedProductPage, setSelectedProductPage] = useState(null);
+
   const [toastMessage, setToastMessage] = useState('');
   const [showSplash, setShowSplash] = useState(true);
 
@@ -67,13 +78,20 @@ const Homepage = () => {
   const fetchProducts = async () => {
     setLoadingProducts(true);
     try {
-      const res = await fetch(`${API_BASE_URL}/api/products`);
+
+
+
+            const res = await fetch(`${API_BASE_URL}/api/products`);
       if (!res.ok) throw new Error('Failed to fetch products');
       const data = await res.json();
-      setProducts(Array.isArray(data) ? data.map(normalizeProduct) : []);
+      const normalized = Array.isArray(data) ? data.map(normalizeProduct) : [];
+      setProducts(normalized);
+      try {
+        localStorage.setItem('ye_products_cache_v1', JSON.stringify(normalized));
+      } catch {}
     } catch (err) {
       showToast('API se products load nahi ho paye.');
-      setProducts([]);
+
     } finally {
       setLoadingProducts(false);
     }
@@ -535,31 +553,76 @@ const Homepage = () => {
         @media (max-width: 900px) {
           .desktop-only { display: none !important; }
           .mobile-only { display: flex !important; }
+
+          @keyframes yeHeaderLogoDrop {
+            0% { transform: translateY(-14px) scale(0.9); opacity: 0; }
+            100% { transform: translateY(0) scale(1); opacity: 1; }
+          }
+          @keyframes yeHeaderTextIn {
+            0% { transform: translateX(-16px); opacity: 0; }
+            100% { transform: translateX(0); opacity: 1; }
+          }
+          .ye-brand-logo-anim {
+            animation: yeHeaderLogoDrop 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+          }
+          .ye-brand-text-anim {
+            animation: yeHeaderTextIn 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+          }
+          .product-grid {
+            display: flex !important;
+            flex-direction: row !important;
+            flex-wrap: nowrap !important;
+            gap: 12px !important;
+            overflow-x: auto !important;
+            overflow-y: hidden !important;
+            scroll-snap-type: x mandatory;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+            padding: 2px 2px 10px;
+          }
+          .product-grid::-webkit-scrollbar {
+            display: none;
+          }
+          .product-grid > .ye-card-entrance {
+            flex: 0 0 68% !important;
+            max-width: 260px;
+            scroll-snap-align: start;
+          }
+
+
+
+                  .ye-mobile-top-strip {
+            display: none !important;
+          }
           .responsive-container { padding: 0 14px; }
           .header-main-row {
             padding: 9px 0;
             gap: 10px;
           }
-            .ye-mobile-main {
-            padding-bottom: calc(84px + env(safe-area-inset-bottom)) !important;
+          .ye-mobile-main {
+            padding-bottom: calc(124px + env(safe-area-inset-bottom, 0px)) !important;
           }
           .ye-mobile-bottom-nav {
             position: fixed;
-            left: 0;
-            right: 0;
-            bottom: 0;
+            left: 12px;
+            right: 12px;
+            bottom: calc(10px + env(safe-area-inset-bottom, 0px));
             z-index: 4200;
             display: grid !important;
             grid-template-columns: repeat(4, 1fr);
-            background: #0f2942;
-            border-top: 2px solid #d97706;
-            padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
-            box-shadow: 0 -6px 20px rgba(8, 22, 36, 0.25);
+            gap: 6px;
+            background: rgba(241, 245, 249, 0.88);
+            backdrop-filter: blur(16px) saturate(160%);
+            -webkit-backdrop-filter: blur(16px) saturate(160%);
+            border: 1px solid rgba(15, 41, 66, 0.14);
+            border-radius: 999px;
+            padding: 6px;
+            box-shadow: 0 12px 28px rgba(15, 23, 42, 0.18);
           }
           .ye-mobile-bottom-btn {
             background: transparent;
             border: none;
-            color: #e2e8f0;
+            color: #334155;
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -567,15 +630,36 @@ const Homepage = () => {
             gap: 2px;
             font-size: 10px;
             font-weight: 700;
-            padding: 4px 2px;
-            border-radius: 6px;
+            padding: 6px 4px;
+            border-radius: 999px;
             cursor: pointer;
             text-decoration: none;
+            transition: transform 0.18s ease, background-color 0.2s ease, color 0.2s ease;
+          }
+          .ye-mobile-bottom-btn:active {
+            transform: scale(0.92);
           }
           .ye-mobile-bottom-btn.active {
-            color: #fbbf24;
-            background: rgba(255, 255, 255, 0.08);
+            color: #0f2942;
+            background: rgba(255, 255, 255, 0.96);
+            box-shadow: 0 3px 10px rgba(15, 23, 42, 0.1);
           }
+          .ye-mobile-menu-btn {
+            background: #f1f5f9 !important;
+            color: #0f2942 !important;
+            border: 1px solid #cbd5e1 !important;
+            border-radius: 999px !important;
+            padding: 7px 14px !important;
+            box-shadow: 0 2px 8px rgba(15, 41, 66, 0.08);
+            transition: transform 0.16s ease, background-color 0.2s ease;
+          }
+          .ye-mobile-menu-btn:active {
+            transform: scale(0.94);
+          }
+          .ye-mobile-footer {
+            padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)) !important;
+          }
+
           .mobile-brand-title {
             font-size: 16.5px !important;
             letter-spacing: 0.5px !important;
@@ -625,6 +709,40 @@ const Homepage = () => {
           }
         }
 
+        @media (max-width: 900px) {
+          .product-grid {
+
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+
+            
+                      .product-grid {
+            display: flex;
+            flex-direction: row;
+            gap: 12px;
+            overflow-x: auto;
+            overflow-y: hidden;
+            scroll-snap-type: x mandatory;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+            padding: 2px 2px 10px;
+          }
+          .product-grid::-webkit-scrollbar {
+            display: none;
+          }
+          .product-grid > .ye-card-entrance {
+            flex: 0 0 68%;
+            max-width: 260px;
+            scroll-snap-align: start;
+          }
+
+            gap: 10px;
+          }
+          .ye-card-body { padding: 10px !important; }
+          .ye-card-title { font-size: 13px !important; }
+          .ye-card-actions { flex-direction: column !important; gap: 6px !important; }
+        }
+          
+
         @media (min-width: 2200px) {
           .responsive-container {
             max-width: 2200px;
@@ -656,12 +774,14 @@ const Homepage = () => {
       )}
 
       {/* Top Contact & GST Strip (Matches Poster Footer Info) */}
-      <div
+            <div
+        className="ye-mobile-top-strip"
         style={{
+
           backgroundColor: '#1a374f',
           color: '#e2e8f0',
           fontSize: '12.5px',
-          padding: '7px 0',
+          padding: '16px 0',
           borderBottom: '0.7px solid #d97706'
         }}
       >
@@ -781,7 +901,7 @@ const Homepage = () => {
         <div className="responsive-container">
           <div className="header-main-row">
             {/* Brand Identity with Logo */}
-            <div
+                        <div
               onClick={() => setActiveTab('catalog')}
               style={{
                 display: 'flex',
@@ -790,8 +910,12 @@ const Homepage = () => {
                 cursor: 'pointer'
               }}
             >
-              <YaduvanshiLogo />
-              <div>
+              <div className="ye-brand-logo-anim">
+                <YaduvanshiLogo />
+              </div>
+              <div className="ye-brand-text-anim">
+
+
                 <div
                   className="mobile-brand-title"
                   style={{
@@ -992,15 +1116,11 @@ const Homepage = () => {
             {/* Mobile Clean Quick Action (Opens Left Slide Drawer) */}
             <div className="mobile-only" style={{ gap: '6px', alignItems: 'center' }}>
               <button
-                type="button"
+                               type="button"
                 onClick={() => setMobileMenuOpen(true)}
                 aria-label="Open Sidebar Menu"
+                className="ye-mobile-menu-btn"
                 style={{
-                  backgroundColor: '#0f2942',
-                  color: '#ffffff',
-                  border: '1px solid #1e3a5f',
-                  borderRadius: '6px',
-                  padding: '7px 11px',
                   fontSize: '12px',
                   fontWeight: '700',
                   cursor: 'pointer',
@@ -1011,6 +1131,7 @@ const Homepage = () => {
               >
                 <span>☰</span>
                 <span>Menu</span>
+
               </button>
             </div>
           </div>
@@ -1431,7 +1552,25 @@ const Homepage = () => {
       <main className="responsive-container ye-mobile-main" style={{ paddingTop: '22px', paddingBottom: '48px', flex: 1 }}>
         {/* TAB 1: CUSTOMER PRODUCT CATALOG */}
         {activeTab === 'catalog' && (
-          
+
+                    selectedProductPage ? (
+            <Product
+              product={selectedProductPage}
+              products={products}
+              companyInfo={companyInfo}
+              onBack={() => setSelectedProductPage(null)}
+              onSelectProduct={(p) => {
+                setSelectedProductPage(p);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              onDirectEmail={handleDirectSingleEmail}
+              onGetBestPrice={(p) => {
+                addToInquiry(p);
+                setSelectedProductPage(null);
+                setActiveTab('inquiry');
+              }}
+            />
+          ) : (
           <div>
             {/* Category Filter Buttons */}
             <div
@@ -1465,18 +1604,18 @@ const Homepage = () => {
               ))}
             </div>
 
-            
-
-            
-
-            
-           
-            {/* Products Grid */}
             {loadingProducts ? (
               <div style={{ backgroundColor: '#fff', padding: '36px', textAlign: 'center', borderRadius: '8px' }}>
                 Loading products from server...
               </div>
-           ) : filteredProducts.length === 0 ? (
+            ) : filteredProducts.length === 0 ? (
+
+
+
+                                        null
+            ) : filteredProducts.length === 0 ? (
+
+
               <div
                 style={{
                   backgroundColor: '#ffffff',
@@ -1506,153 +1645,354 @@ const Homepage = () => {
                 </button>
               </div>
             ) : (
-              <div className="product-grid">
-                {filteredProducts.map((product) => {
-                  const inInquiry = inquiryList.find((i) => i.id === product.id);
-                  return (
-                    <div
-                      key={product.id}
-                      className="ye-card-entrance"
-                      style={{
-                        backgroundColor: '#ffffff',
-                        borderRadius: '7px',
-                        border: '1px solid #e2e8f0',
-                        overflow: 'hidden',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        justifyContent: 'space-between',
-                        boxShadow: '0 2px 8px rgba(15,41,66,0.04)'
-                      }}
-                    >
-                      <div>
-                        <div
-                          onClick={() => setSelectedProductModal(product)}
-                          style={{
-                            height: '200px',
-                            backgroundColor: '#f8fafc',
-                            position: 'relative',
-                            cursor: 'pointer',
-                            overflow: 'hidden'
-                          }}
-                        >
-                          <img
-                            src={product.image}
-                            alt={product.name}
-                            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                          />
-                          <span
-                            style={{
-                              position: 'absolute',
-                              top: '10px',
-                              left: '10px',
-                              backgroundColor: 'rgba(15, 41, 66, 0.9)',
-                              color: '#ffffff',
-                              padding: '4px 10px',
-                              borderRadius: '4px',
-                              fontSize: '11px',
-                              fontWeight: '700'
-                            }}
-                          >
-                            {product.category}
-                          </span>
-                        </div>
+              Object.entries(
+                filteredProducts.reduce((acc, item) => {
+                  const cat = item.category || 'Other';
+                  acc[cat] = acc[cat] || [];
+                  acc[cat].push(item);
+                  return acc;
+                }, {})
+              ).map(([catName, catItems]) => (
+                <div key={catName} style={{ marginBottom: '22px' }}>
+                  
 
-                        <div style={{ padding: '16px' }}>
-                          <div
-                            style={{
-                              fontSize: '12px',
-                              color: '#d97706',
-                              fontWeight: '800',
-                              marginBottom: '4px'
-                            }}
-                          >
-                            {product.brand}
-                          </div>
-                          <h3
-                            onClick={() => setSelectedProductModal(product)}
-                            style={{
-                              margin: '0 0 8px 0',
-                              fontSize: '16px',
-                              color: '#0f172a',
-                              cursor: 'pointer',
-                              lineHeight: '1.35'
-                            }}
-                          >
-                            {product.name}
-                          </h3>
-                          <div
-                            style={{
-                              fontSize: '12px',
-                              backgroundColor: '#f1f5f9',
-                              padding: '6px 10px',
-                              borderRadius: '4px',
-                              color: '#1e293b',
-                              fontWeight: '600',
-                              marginBottom: '10px'
-                            }}
-                          >
-                            ⚙️ {product.specs}
-                          </div>
-                          <p
-                            style={{
-                              margin: 0,
-                              fontSize: '13px',
-                              color: '#475569',
-                              lineHeight: '1.45'
-                            }}
-                          >
-                            {product.description}
-                          </p>
-                        </div>
-                      </div>
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '10px' }}>
+                    <h3 style={{ margin: 0, color: '#0f2942', fontSize: '16px', borderBottom: '2px solid #0f2942', paddingBottom: '4px', display: 'inline-block' }}>
+                      {catName}
+                    </h3>
+                    {catItems.length > 1 && (
+                      <span className="mobile-only" style={{ fontSize: '11px', color: '#64748b', fontWeight: 600 }}>
+                        Swipe →
+                      </span>
+                    )}
+                  </div>
 
+                  <div className="product-grid">
+                    {catItems.map((product) => (
                       <div
+                        key={product.id}
+                        className="ye-card-entrance"
                         style={{
-                          padding: '12px 16px 16px 16px',
+                          backgroundColor: '#ffffff',
+                          borderRadius: '7px',
+                          border: '1px solid #e2e8f0',
+                          overflow: 'hidden',
                           display: 'flex',
-                          gap: '8px',
-                          borderTop: '1px solid #f1f5f9'
+                          flexDirection: 'column',
+                          justifyContent: 'space-between',
+                          boxShadow: '0 2px 8px rgba(15,41,66,0.04)'
                         }}
                       >
-                        <button
-                          onClick={() => addToInquiry(product)}
-                          style={{
-                            flex: 1,
-                            backgroundColor: inInquiry ? '#059669' : '#d97706',
-                            color: '#ffffff',
-                            border: 'none',
-                            padding: '10px 12px',
-                            borderRadius: '5px',
-                            fontWeight: '700',
-                            fontSize: '13px',
-                            cursor: 'pointer'
-                          }}
-                        >
-                          {inInquiry ? `✓ Added (${inInquiry.qty})` : '+ Add to Inquiry'}
-                        </button>
-                        <button
-                          onClick={() => handleDirectSingleEmail(product)}
-                          title="Direct Inquiry Mail"
-                          style={{
-                            backgroundColor: '#0f2942',
-                            color: '#ffffff',
-                            border: 'none',
-                            padding: '10px 12px',
-                            borderRadius: '5px',
-                            fontWeight: '600',
-                            fontSize: '13px',
-                            cursor: 'pointer'
-                          }}
-                        >
-                          ✉️ Mail
-                        </button>
+                        <div>
+                          <div
+                            onClick={() => {
+                              setSelectedProductPage(product);
+                              window.scrollTo({ top: 0, behavior: 'smooth' });
+                            }}
+                            style={{
+                              height: '185px',
+                              backgroundColor: '#f8fafc',
+                              cursor: 'pointer',
+                              overflow: 'hidden'
+                            }}
+                          >
+                            <img
+                              src={product.image}
+                              alt={product.name}
+                              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                            />
+                          </div>
+
+                          <div className="ye-card-body" style={{ padding: '12px' }}>
+                            <div style={{ fontSize: '11px', color: '#64748b', fontWeight: 600 }}>
+                              {product.brand}
+                            </div>
+                            <h3
+                              className="ye-card-title"
+                              onClick={() => {
+                                setSelectedProductPage(product);
+                                window.scrollTo({ top: 0, behavior: 'smooth' });
+                              }}
+                              style={{ margin: '4px 0 6px', fontSize: '14px', color: '#0f172a', cursor: 'pointer', lineHeight: 1.3 }}
+                            >
+                              {product.name}
+                            </h3>
+                                                        {product.price && (
+                              <div style={{ fontSize: '14px', color: '#0f766e', fontWeight: 800 }}>
+                                {product.price}
+                              </div>
+                            )}
+
+                          </div>
+                        </div>
+
+                        <div className="ye-card-actions" style={{ padding: '0 12px 12px' }}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              addToInquiry(product);
+                              setActiveTab('inquiry');
+                            }}
+                            style={{
+                              width: '100%',
+                              backgroundColor: '#0f766e',
+                              color: '#ffffff',
+                              border: 'none',
+                              padding: '9px 10px',
+                              borderRadius: '5px',
+                              fontWeight: 700,
+                              fontSize: '12.5px',
+                              cursor: 'pointer'
+                            }}
+                          >
+                            Get Best Price
+                          </button>
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
-              </div>
+                    ))}
+                  </div>
+                </div>
+              ))
             )}
           </div>
+          )
+
+          
+          // <div>
+          //   {/* Category Filter Buttons */}
+          //   <div
+          //     className="ye-nav-entrance"
+          //     style={{
+          //       display: 'flex',
+          //       gap: '8px',
+          //       overflowX: 'auto',
+          //       paddingBottom: '14px',
+          //       marginBottom: '14px'
+          //     }}
+          //   >
+          //     {categories.map((cat) => (
+          //       <button
+          //         key={cat}
+          //         onClick={() => setSelectedCategory(cat)}
+          //         style={{
+          //           padding: '8px 16px',
+          //           borderRadius: '20px',
+          //           border: selectedCategory === cat ? '1px solid #0f2942' : '1px solid #cbd5e1',
+          //           backgroundColor: selectedCategory === cat ? '#0f2942' : '#ffffff',
+          //           color: selectedCategory === cat ? '#ffffff' : '#334155',
+          //           fontWeight: '700',
+          //           fontSize: '13px',
+          //           whiteSpace: 'nowrap',
+          //           cursor: 'pointer'
+          //         }}
+          //       >
+          //         {cat}
+          //       </button>
+          //     ))}
+          //   </div>
+
+            
+
+            
+
+            
+           
+          //   {/* Products Grid */}
+          //   {loadingProducts ? (
+          //     <div style={{ backgroundColor: '#fff', padding: '36px', textAlign: 'center', borderRadius: '8px' }}>
+          //       Loading products from server...
+          //     </div>
+          //  ) : filteredProducts.length === 0 ? (
+          //     <div
+          //       style={{
+          //         backgroundColor: '#ffffff',
+          //         padding: '40px',
+          //         textAlign: 'center',
+          //         borderRadius: '8px',
+          //         border: '1px solid #e2e8f0'
+          //       }}
+          //     >
+          //       <h3>No products found matching your search.</h3>
+          //       <button
+          //         onClick={() => {
+          //           setSearchQuery('');
+          //           setSelectedCategory('All');
+          //         }}
+          //         style={{
+          //           backgroundColor: '#d97706',
+          //           color: '#fff',
+          //           border: 'none',
+          //           padding: '10px 18px',
+          //           borderRadius: '4px',
+          //           cursor: 'pointer',
+          //           fontWeight: '700'
+          //         }}
+          //       >
+          //         Show All Products
+          //       </button>
+          //     </div>
+          //   ) : (
+          //     Object.entries(
+          //       filteredProducts.reduce((acc, item) => {
+          //         const cat = item.category || 'Other';
+          //         acc[cat] = acc[cat] || [];
+          //         acc[cat].push(item);
+          //         return acc;
+          //       }, {})
+          //     ).map(([catName, catItems]) => (
+          //       <div key={catName} style={{ marginBottom: '22px' }}>
+          //         <h3 style={{ margin: '0 0 10px', color: '#0f2942', fontSize: '16px', borderBottom: '2px solid #0f2942', paddingBottom: '4px', display: 'inline-block' }}>
+          //           {catName}
+          //         </h3>
+          //         <div className="product-grid">
+          //           {catItems.map((product) => {
+          //             const inInquiry = inquiryList.find((i) => i.id === product.id);
+          //             return (
+          //           <div
+          //             key={product.id}
+          //             className="ye-card-entrance"
+          //             style={{
+          //               backgroundColor: '#ffffff',
+          //               borderRadius: '7px',
+          //               border: '1px solid #e2e8f0',
+          //               overflow: 'hidden',
+          //               display: 'flex',
+          //               flexDirection: 'column',
+          //               justifyContent: 'space-between',
+          //               boxShadow: '0 2px 8px rgba(15,41,66,0.04)'
+          //             }}
+          //           >
+          //             <div>
+          //               <div
+          //                 onClick={() => setSelectedProductModal(product)}
+          //                 style={{
+          //                   height: '200px',
+          //                   backgroundColor: '#f8fafc',
+          //                   position: 'relative',
+          //                   cursor: 'pointer',
+          //                   overflow: 'hidden'
+          //                 }}
+          //               >
+          //                 <img
+          //                   src={product.image}
+          //                   alt={product.name}
+          //                   style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+          //                 />
+          //                 <span
+          //                   style={{
+          //                     position: 'absolute',
+          //                     top: '10px',
+          //                     left: '10px',
+          //                     backgroundColor: 'rgba(15, 41, 66, 0.9)',
+          //                     color: '#ffffff',
+          //                     padding: '4px 10px',
+          //                     borderRadius: '4px',
+          //                     fontSize: '11px',
+          //                     fontWeight: '700'
+          //                   }}
+          //                 >
+          //                   {product.category}
+          //                 </span>
+          //               </div>
+
+          //               <div className='ye-card-body' style={{ padding: '16px' }}>
+          //                 <div
+          //                   style={{
+          //                     fontSize: '12px',
+          //                     color: '#d97706',
+          //                     fontWeight: '800',
+          //                     marginBottom: '4px'
+          //                   }}
+          //                 >
+          //                   {product.brand}
+          //                 </div>
+          //                 <h3
+          //                   onClick={() => setSelectedProductModal(product)}
+          //                   style={{
+          //                     margin: '0 0 8px 0',
+          //                     fontSize: '16px',
+          //                     color: '#0f172a',
+          //                     cursor: 'pointer',
+          //                     lineHeight: '1.35'
+          //                   }}
+          //                 >
+          //                   {product.name}
+          //                 </h3>
+          //                 <div
+          //                   style={{
+          //                     fontSize: '12px',
+          //                     backgroundColor: '#f1f5f9',
+          //                     padding: '6px 10px',
+          //                     borderRadius: '4px',
+          //                     color: '#1e293b',
+          //                     fontWeight: '600',
+          //                     marginBottom: '10px'
+          //                   }}
+          //                 >
+          //                   ⚙️ {product.specs}
+          //                 </div>
+          //                 <p
+          //                   style={{
+          //                     margin: 0,
+          //                     fontSize: '13px',
+          //                     color: '#475569',
+          //                     lineHeight: '1.45'
+          //                   }}
+          //                 >
+          //                   {product.description}
+          //                 </p>
+          //               </div>
+          //             </div>
+
+          //             <div
+          //               style={{
+          //                 padding: '12px 16px 16px 16px',
+          //                 display: 'flex',
+          //                 gap: '8px',
+          //                 borderTop: '1px solid #f1f5f9'
+          //               }}
+          //             >
+          //               <button
+          //                 onClick={() => addToInquiry(product)}
+          //                 style={{
+          //                   flex: 1,
+          //                   backgroundColor: inInquiry ? '#059669' : '#d97706',
+          //                   color: '#ffffff',
+          //                   border: 'none',
+          //                   padding: '10px 12px',
+          //                   borderRadius: '5px',
+          //                   fontWeight: '700',
+          //                   fontSize: '13px',
+          //                   cursor: 'pointer'
+          //                 }}
+          //               >
+          //                 {inInquiry ? `✓ Added (${inInquiry.qty})` : '+ Add to Inquiry'}
+          //               </button>
+          //               <button
+          //                 onClick={() => handleDirectSingleEmail(product)}
+          //                 title="Direct Inquiry Mail"
+          //                 style={{
+          //                   backgroundColor: '#0f2942',
+          //                   color: '#ffffff',
+          //                   border: 'none',
+          //                   padding: '10px 12px',
+          //                   borderRadius: '5px',
+          //                   fontWeight: '600',
+          //                   fontSize: '13px',
+          //                   cursor: 'pointer'
+          //                 }}
+          //               >
+          //                 ✉️ Mail
+          //               </button>
+          //             </div>
+          //           </div>
+          //             );
+          //           })}
+          //         </div>
+          //       </div>
+          //     ))
+          //   )}
+          // </div>
         )}
 
         {/* TAB 3: CUSTOMER INQUIRY LIST & DIRECT EMAIL */}
@@ -2009,9 +2349,7 @@ const Homepage = () => {
               onSubmit={handleAdminAuthSubmit}
               style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}
             >
-              // --- ISKE AAS-PAAS ---
-        
-// --- YAHAAN TAK ---
+              
               <input
                 type="text"
                 required
@@ -2142,8 +2480,10 @@ const Homepage = () => {
           <span>Contact</span>
         </a>
       </nav>
-      <footer
+            <footer
+        className="ye-mobile-footer"
         style={{
+
           backgroundColor: '#0f2942',
           color: '#e2e8f0',
           padding: '24px 0',
