@@ -102,17 +102,23 @@ const Product = React.memo(({
   };
 
 
+
+
+
   const handleCallClick = () => {
     onTrackClick?.(product, 'call');
+    sendRemoteInquiry('call');
   };
 
   const handleMailClick = () => {
     onTrackClick?.(product, 'email');
+    sendRemoteInquiry('email');
     onDirectEmail?.(product);
   };
 
   const handleBestPriceClick = () => {
     onTrackClick?.(product, 'quote');
+    sendRemoteInquiry('quote');
     onGetBestPrice?.(product);
   };
 
