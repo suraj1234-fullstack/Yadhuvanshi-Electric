@@ -1758,241 +1758,6 @@ const Homepage = () => {
           )
 
           
-          // <div>
-          //   {/* Category Filter Buttons */}
-          //   <div
-          //     className="ye-nav-entrance"
-          //     style={{
-          //       display: 'flex',
-          //       gap: '8px',
-          //       overflowX: 'auto',
-          //       paddingBottom: '14px',
-          //       marginBottom: '14px'
-          //     }}
-          //   >
-          //     {categories.map((cat) => (
-          //       <button
-          //         key={cat}
-          //         onClick={() => setSelectedCategory(cat)}
-          //         style={{
-          //           padding: '8px 16px',
-          //           borderRadius: '20px',
-          //           border: selectedCategory === cat ? '1px solid #0f2942' : '1px solid #cbd5e1',
-          //           backgroundColor: selectedCategory === cat ? '#0f2942' : '#ffffff',
-          //           color: selectedCategory === cat ? '#ffffff' : '#334155',
-          //           fontWeight: '700',
-          //           fontSize: '13px',
-          //           whiteSpace: 'nowrap',
-          //           cursor: 'pointer'
-          //         }}
-          //       >
-          //         {cat}
-          //       </button>
-          //     ))}
-          //   </div>
-
-            
-
-            
-
-            
-           
-          //   {/* Products Grid */}
-          //   {loadingProducts ? (
-          //     <div style={{ backgroundColor: '#fff', padding: '36px', textAlign: 'center', borderRadius: '8px' }}>
-          //       Loading products from server...
-          //     </div>
-          //  ) : filteredProducts.length === 0 ? (
-          //     <div
-          //       style={{
-          //         backgroundColor: '#ffffff',
-          //         padding: '40px',
-          //         textAlign: 'center',
-          //         borderRadius: '8px',
-          //         border: '1px solid #e2e8f0'
-          //       }}
-          //     >
-          //       <h3>No products found matching your search.</h3>
-          //       <button
-          //         onClick={() => {
-          //           setSearchQuery('');
-          //           setSelectedCategory('All');
-          //         }}
-          //         style={{
-          //           backgroundColor: '#d97706',
-          //           color: '#fff',
-          //           border: 'none',
-          //           padding: '10px 18px',
-          //           borderRadius: '4px',
-          //           cursor: 'pointer',
-          //           fontWeight: '700'
-          //         }}
-          //       >
-          //         Show All Products
-          //       </button>
-          //     </div>
-          //   ) : (
-          //     Object.entries(
-          //       filteredProducts.reduce((acc, item) => {
-          //         const cat = item.category || 'Other';
-          //         acc[cat] = acc[cat] || [];
-          //         acc[cat].push(item);
-          //         return acc;
-          //       }, {})
-          //     ).map(([catName, catItems]) => (
-          //       <div key={catName} style={{ marginBottom: '22px' }}>
-          //         <h3 style={{ margin: '0 0 10px', color: '#0f2942', fontSize: '16px', borderBottom: '2px solid #0f2942', paddingBottom: '4px', display: 'inline-block' }}>
-          //           {catName}
-          //         </h3>
-          //         <div className="product-grid">
-          //           {catItems.map((product) => {
-          //             const inInquiry = inquiryList.find((i) => i.id === product.id);
-          //             return (
-          //           <div
-          //             key={product.id}
-          //             className="ye-card-entrance"
-          //             style={{
-          //               backgroundColor: '#ffffff',
-          //               borderRadius: '7px',
-          //               border: '1px solid #e2e8f0',
-          //               overflow: 'hidden',
-          //               display: 'flex',
-          //               flexDirection: 'column',
-          //               justifyContent: 'space-between',
-          //               boxShadow: '0 2px 8px rgba(15,41,66,0.04)'
-          //             }}
-          //           >
-          //             <div>
-          //               <div
-          //                 onClick={() => setSelectedProductModal(product)}
-          //                 style={{
-          //                   height: '200px',
-          //                   backgroundColor: '#f8fafc',
-          //                   position: 'relative',
-          //                   cursor: 'pointer',
-          //                   overflow: 'hidden'
-          //                 }}
-          //               >
-          //                 <img
-          //                   src={product.image}
-          //                   alt={product.name}
-          //                   style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-          //                 />
-          //                 <span
-          //                   style={{
-          //                     position: 'absolute',
-          //                     top: '10px',
-          //                     left: '10px',
-          //                     backgroundColor: 'rgba(15, 41, 66, 0.9)',
-          //                     color: '#ffffff',
-          //                     padding: '4px 10px',
-          //                     borderRadius: '4px',
-          //                     fontSize: '11px',
-          //                     fontWeight: '700'
-          //                   }}
-          //                 >
-          //                   {product.category}
-          //                 </span>
-          //               </div>
-
-          //               <div className='ye-card-body' style={{ padding: '16px' }}>
-          //                 <div
-          //                   style={{
-          //                     fontSize: '12px',
-          //                     color: '#d97706',
-          //                     fontWeight: '800',
-          //                     marginBottom: '4px'
-          //                   }}
-          //                 >
-          //                   {product.brand}
-          //                 </div>
-          //                 <h3
-          //                   onClick={() => setSelectedProductModal(product)}
-          //                   style={{
-          //                     margin: '0 0 8px 0',
-          //                     fontSize: '16px',
-          //                     color: '#0f172a',
-          //                     cursor: 'pointer',
-          //                     lineHeight: '1.35'
-          //                   }}
-          //                 >
-          //                   {product.name}
-          //                 </h3>
-          //                 <div
-          //                   style={{
-          //                     fontSize: '12px',
-          //                     backgroundColor: '#f1f5f9',
-          //                     padding: '6px 10px',
-          //                     borderRadius: '4px',
-          //                     color: '#1e293b',
-          //                     fontWeight: '600',
-          //                     marginBottom: '10px'
-          //                   }}
-          //                 >
-          //                   ⚙️ {product.specs}
-          //                 </div>
-          //                 <p
-          //                   style={{
-          //                     margin: 0,
-          //                     fontSize: '13px',
-          //                     color: '#475569',
-          //                     lineHeight: '1.45'
-          //                   }}
-          //                 >
-          //                   {product.description}
-          //                 </p>
-          //               </div>
-          //             </div>
-
-          //             <div
-          //               style={{
-          //                 padding: '12px 16px 16px 16px',
-          //                 display: 'flex',
-          //                 gap: '8px',
-          //                 borderTop: '1px solid #f1f5f9'
-          //               }}
-          //             >
-          //               <button
-          //                 onClick={() => addToInquiry(product)}
-          //                 style={{
-          //                   flex: 1,
-          //                   backgroundColor: inInquiry ? '#059669' : '#d97706',
-          //                   color: '#ffffff',
-          //                   border: 'none',
-          //                   padding: '10px 12px',
-          //                   borderRadius: '5px',
-          //                   fontWeight: '700',
-          //                   fontSize: '13px',
-          //                   cursor: 'pointer'
-          //                 }}
-          //               >
-          //                 {inInquiry ? `✓ Added (${inInquiry.qty})` : '+ Add to Inquiry'}
-          //               </button>
-          //               <button
-          //                 onClick={() => handleDirectSingleEmail(product)}
-          //                 title="Direct Inquiry Mail"
-          //                 style={{
-          //                   backgroundColor: '#0f2942',
-          //                   color: '#ffffff',
-          //                   border: 'none',
-          //                   padding: '10px 12px',
-          //                   borderRadius: '5px',
-          //                   fontWeight: '600',
-          //                   fontSize: '13px',
-          //                   cursor: 'pointer'
-          //                 }}
-          //               >
-          //                 ✉️ Mail
-          //               </button>
-          //             </div>
-          //           </div>
-          //             );
-          //           })}
-          //         </div>
-          //       </div>
-          //     ))
-          //   )}
-          // </div>
         )}
 
         {/* TAB 3: CUSTOMER INQUIRY LIST & DIRECT EMAIL */}
@@ -2186,6 +1951,8 @@ const Homepage = () => {
         {/* TAB: ADMIN PANEL (Admin.jsx) */}
         {activeTab === 'admin' && isAdminLoggedIn && (
           <Admin
+
+          
             apiBaseUrl={API_BASE_URL}
             products={products}
             setProducts={setProducts}
@@ -2195,7 +1962,17 @@ const Homepage = () => {
             showToast={showToast}
             onBackToCatalog={() => setActiveTab('catalog')}
             onLogout={handleAdminLogout}
-          />
+          />)}
+        
+        {activeTab === 'admin' && !isAdminLoggedIn && (
+          <div style={{ backgroundColor: '#fff', padding: '28px', borderRadius: '8px', border: '1px solid #cbd5e1', textAlign: 'center' }}>
+            <h3 style={{ marginTop: 0, color: '#0f2942' }}>Admin Login Required</h3>
+            <p style={{ color: '#475569' }}>Admin panel kholne ke liye pehle login karo.</p>
+            <button type="button" onClick={() => { setLoginError(''); setShowLoginModal(true); }} style={{ backgroundColor: '#d97706', color: '#fff', border: 'none', padding: '10px 18px', borderRadius: '6px', fontWeight: 700, cursor: 'pointer' }}>
+              Open Admin Login
+            </button>
+
+         </div> 
         )}
       </main>
 
