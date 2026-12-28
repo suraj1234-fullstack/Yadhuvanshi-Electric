@@ -1,25 +1,35 @@
 import React, { useState, useEffect } from 'react';
 import Admin from './Admin';
 import yelogo from '../assets/logo.jpeg';
-import Product from './products'
-
-// const INITIAL_PRODUCTS = [
-
-
-// --- ISKE AAS-PAAS ---
-
+import Product from './products';
 
 const API_BASE_URL = 'https://yaduvanshi-elec-api.onrender.com';
+
+// Auto-scrolling banner images (aap baad mein apni photos se replace kar sakte ho)
+const BANNER_SLIDES = [
+  { title: 'AVR Controllers', img: 'https://images.unsplash.com/photo-1581092160562-40aa08e78837?auto=format&fit=crop&w=900&q=80' },
+  { title: 'AMF Control Panels', img: 'https://images.unsplash.com/photo-1581092918056-0c4c3acd3789?auto=format&fit=crop&w=900&q=80' },
+  { title: 'DG Protection Relays', img: 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=900&q=80' },
+  { title: 'Battery Chargers', img: 'https://images.unsplash.com/photo-1565043666747-69f6646db940?auto=format&fit=crop&w=900&q=80' },
+  { title: 'Synchronizing Panels', img: 'https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?auto=format&fit=crop&w=900&q=80' },
+  { title: 'Speed Governors', img: 'https://images.unsplash.com/photo-1581092335397-9583eb92d232?auto=format&fit=crop&w=900&q=80' },
+  { title: 'Actuators & Sensors', img: 'https://images.unsplash.com/photo-1581092580497-e0d23cbdf1dc?auto=format&fit=crop&w=900&q=80' },
+  { title: 'Digital Meters', img: 'https://images.unsplash.com/photo-1581092795360-fd1ca04f0952?auto=format&fit=crop&w=900&q=80' },
+  { title: 'Engine Control Modules', img: 'https://images.unsplash.com/photo-1581093458791-9d42e3c7e117?auto=format&fit=crop&w=900&q=80' },
+  { title: 'Spare Parts & Wiring', img: 'https://images.unsplash.com/photo-1581093588401-fbb62a02f120?auto=format&fit=crop&w=900&q=80' }
+];
 
 const normalizeProduct = (p) => ({
   id: p._id || p.id,
   name: p.name || '',
   category: p.category || 'Control Panels',
   brand: p.brand || 'Yaduvanshi Electronics',
-      price: p.price !== undefined && p.price !== null && String(p.price).trim() !== ''
-    ? (String(p.price).includes('₹') || String(p.price).toLowerCase().includes('rs') ? String(p.price).trim() : `₹${String(p.price).trim()}`)
-    : '',
-
+  price:
+    p.price !== undefined && p.price !== null && String(p.price).trim() !== ''
+      ? String(p.price).includes('₹') || String(p.price).toLowerCase().includes('rs')
+        ? String(p.price).trim()
+        : `₹${String(p.price).trim()}`
+      : '',
   specs: Array.isArray(p.specs)
     ? p.specs.map((s) => `${s.label}: ${s.value}`).join(' | ')
     : p.specs || '',
@@ -41,17 +51,10 @@ const Homepage = () => {
     phone: '+91 8298504735',
     email: 'saurabhyadav1621101@gmail.com',
     gst: '06ASVPY3647G1ZY',
-    adminPassword: 'admin123' // आप यहाँ अपना पासवर्ड बदल सकते हैं
+    adminPassword: 'admin123'
   };
 
-  
-
-  
-
-
-  // --- ISKE AAS-PAAS ---
-  
-      const [products, setProducts] = useState(() => {
+  const [products, setProducts] = useState(() => {
     try {
       const cached = localStorage.getItem('ye_products_cache_v1');
       const parsed = cached ? JSON.parse(cached) : null;
@@ -62,26 +65,21 @@ const Homepage = () => {
   });
   const [loadingProducts, setLoadingProducts] = useState(false);
 
-
   const [inquiryList, setInquiryList] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [activeTab, setActiveTab] = useState('catalog'); // 'catalog' | 'inquiry' | 'admin'
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [selectedProductModal, setSelectedProductModal] = useState(null);
-    const [selectedProductPage, setSelectedProductPage] = useState(null);
+  const [selectedProductPage, setSelectedProductPage] = useState(null);
 
   const [toastMessage, setToastMessage] = useState('');
   const [showSplash, setShowSplash] = useState(true);
 
-  // --- ISKE AAS-PAAS (purana localStorage wala useEffect badal kar) ---
   const fetchProducts = async () => {
     setLoadingProducts(true);
     try {
-
-
-
-            const res = await fetch(`${API_BASE_URL}/api/products`);
+      const res = await fetch(`${API_BASE_URL}/api/products`);
       if (!res.ok) throw new Error('Failed to fetch products');
       const data = await res.json();
       const normalized = Array.isArray(data) ? data.map(normalizeProduct) : [];
@@ -91,39 +89,44 @@ const Homepage = () => {
       } catch {}
     } catch (err) {
       showToast('API se products load nahi ho paye.');
-
     } finally {
       setLoadingProducts(false);
     }
   };
 
-  // --- ISKE AAS-PAAS (purana localStorage wala useEffect badal kar) ---
-
- 
-
-  
-// --- YAHAAN TAK ---
-
   useEffect(() => {
     fetchProducts();
   }, []);
-// --- YAHAAN TAK ---
 
   useEffect(() => {
-    const timer = setTimeout(() => setShowSplash(false), 2600);
+    const timer = setTimeout(() => setShowSplash(false), 1800);
     return () => clearTimeout(timer);
   }, []);
 
+  // Search handler that ALSO works when inside product.jsx
+  const handleSearchChange = (value) => {
+    setSearchQuery(value);
+    if (selectedProductPage) {
+      setSelectedProductPage(null);
+    }
+    if (activeTab !== 'catalog') {
+      setActiveTab('catalog');
+    }
+  };
+
   const [adminMenuOpen, setAdminMenuOpen] = useState(false);
-  const [adminRoleInput, setAdminRoleInput] = useState('');
   const [adminIdInput, setAdminIdInput] = useState('');
   const [adminPasswordInput, setAdminPasswordInput] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
-  // Admin Role + Password चेक करके Admin.jsx पर भेजने का फ़ंक्शन
+  const [isAdminLoggedIn, setIsAdminLoggedIn] = useState(() => {
+    return sessionStorage.getItem('ye_admin_auth') === 'true';
+  });
+  const [showLoginModal, setShowLoginModal] = useState(false);
+  const [loginError, setLoginError] = useState('');
+
   const handleAdminAuthSubmit = (e) => {
     e.preventDefault();
-
     const isIdCorrect = adminIdInput.trim().toLowerCase() === 'suraj';
     const isPassCorrect = adminPasswordInput.trim().length > 0;
 
@@ -143,25 +146,6 @@ const Homepage = () => {
     }
   };
 
-  // Admin Auth States
-  const [isAdminLoggedIn, setIsAdminLoggedIn] = useState(() => {
-    return sessionStorage.getItem('ye_admin_auth') === 'true';
-  });
-  const [showLoginModal, setShowLoginModal] = useState(false);
-  const [loginInput, setLoginInput] = useState({ email: '', password: '' });
-  const [loginError, setLoginError] = useState('');
-
-  // Admin Upload Form State
-  const [newProduct, setNewProduct] = useState({
-    name: '',
-    category: 'Control Panels',
-    brand: 'Yaduvanshi Electronics',
-    specs: '',
-    image: '',
-    description: ''
-  });
-
-  // Customer Inquiry Form State
   const [customerForm, setCustomerForm] = useState({
     customerName: '',
     companyName: '',
@@ -170,28 +154,23 @@ const Homepage = () => {
     notes: ''
   });
 
-  // useEffect(() => {
-  //   localStorage.setItem('ye_catalog_products', JSON.stringify(products));
-  // }, [products]);
-
   const showToast = (msg) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(''), 3000);
   };
 
-  // Categories & Filtering
   const categories = ['All', ...new Set(products.map((p) => p.category))];
 
   const filteredProducts = products.filter((item) => {
+    const q = searchQuery.toLowerCase();
     const matchesSearch =
-      item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.brand.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.specs.toLowerCase().includes(searchQuery.toLowerCase());
+      item.name.toLowerCase().includes(q) ||
+      item.brand.toLowerCase().includes(q) ||
+      item.specs.toLowerCase().includes(q);
     const matchesCategory = selectedCategory === 'All' || item.category === selectedCategory;
     return matchesSearch && matchesCategory;
   });
 
-  // Customer Inquiry Handlers
   const addToInquiry = (product) => {
     const exists = inquiryList.find((item) => item.id === product.id);
     if (exists) {
@@ -215,7 +194,6 @@ const Homepage = () => {
     );
   };
 
-  // Direct Email Trigger (mailto)
   const handleSendInquiryEmail = (e) => {
     e.preventDefault();
     if (inquiryList.length === 0) {
@@ -259,43 +237,6 @@ const Homepage = () => {
     window.location.href = `mailto:${companyInfo.email}?subject=${subject}&body=${body}`;
   };
 
-  // Admin Image Upload Handler
-  const handleImageFileUpload = (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      setNewProduct({ ...newProduct, image: reader.result });
-    };
-    reader.readAsDataURL(file);
-  };
-
-  const handleAddProductSubmit = (e) => {
-    e.preventDefault();
-    if (!newProduct.name || !newProduct.specs) {
-      showToast('Please enter Product Name and Specifications');
-      return;
-    }
-    const created = {
-      ...newProduct,
-      id: Date.now(),
-      image:
-        newProduct.image ||
-        'https://images.unsplash.com/photo-1581092160562-40aa08e78837?auto=format&fit=crop&w=600&q=80'
-    };
-    setProducts([created, ...products]);
-    setNewProduct({
-      name: '',
-      category: 'Control Panels',
-      brand: 'Yaduvanshi Electronics',
-      specs: '',
-      image: '',
-      description: ''
-    });
-    showToast('Product published to catalog successfully!');
-  };
-
-  // --- ISKE AAS-PAAS ---
   const handleDeleteProduct = async (id) => {
     try {
       const res = await fetch(`${API_BASE_URL}/api/products/${id}`, {
@@ -308,9 +249,7 @@ const Homepage = () => {
       showToast('Delete mein error aaya.');
     }
   };
-// --- YAHAAN TAK ---
 
-  // Custom Peacock Feather + YE + Flute SVG Logo Component
   const YaduvanshiLogo = () => (
     <img
       src={yelogo}
@@ -339,7 +278,7 @@ const Homepage = () => {
   return (
     <div
       style={{
-        fontFamily: "'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
+        fontFamily: "'Plus Jakarta Sans', 'DM Sans', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
         backgroundColor: '#f1f5f9',
         color: '#0f172a',
         minHeight: '100vh',
@@ -349,132 +288,116 @@ const Homepage = () => {
         padding: 0
       }}
     >
+      {/* Simple White Splash Intro */}
       {showSplash && (
         <div
           onClick={() => setShowSplash(false)}
           style={{
             position: 'fixed',
             inset: 0,
-            backgroundColor: '#0f2942',
-            backgroundImage:
-              'radial-gradient(circle at 50% 40%, #1b3f63 0%, #0f2942 70%, #081624 100%)',
+            backgroundColor: '#ffffff',
             display: 'flex',
-            flexDirection: 'column',
             alignItems: 'center',
             justifyContent: 'center',
             zIndex: 99999,
-            color: '#ffffff',
-            gap: '14px',
             padding: '20px'
           }}
         >
-          <div className="ye-logo-anim">
-            <YaduvanshiLogo />
-          </div>
-          <div
-            className="ye-text-left"
-            style={{
-              display: 'flex',
-              alignItems: 'baseline',
-              gap: '8px',
-              flexWrap: 'wrap',
-              justifyContent: 'center'
-            }}
-          >
-            <span style={{ fontSize: '24px', fontWeight: '900', letterSpacing: '1px' }}>
-              YADUVANSHI
-            </span>
-            <span
-              style={{
-                fontSize: '24px',
-                fontWeight: '800',
-                color: '#fbbf24',
-                letterSpacing: '2px'
-              }}
-            >
-              ELECTRONICS
-            </span>
-          </div>
-
-          <div className="ye-splash-line" />
-
-          <div className="ye-subline-anim">
-            COMPLETE SOLUTIONS FOR DIESEL GENERATOR CONTROLERS
+          <div className="ye-splash-simple-text">
+            YADUVANSHI ELECTRONICS
           </div>
         </div>
       )}
 
-      {/* Responsive Media Queries (Desktop untouched + Left Slide Drawer Mobile + Entrance Animations) */}
       <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap');
+
         input::-ms-reveal, input::-ms-clear { display: none !important; }
         input::-webkit-contacts-auto-fill-button, input::-webkit-credentials-auto-fill-button { display: none !important; }
 
         * { box-sizing: border-box; }
         body { margin: 0; padding: 0; }
 
-        @keyframes yeLogoHoverIn {
-          0% { transform: translateY(-24px) scale(0.85); opacity: 0; }
-          100% { transform: translateY(0px) scale(1.4); opacity: 1; }
+        @keyframes yeSimpleRise {
+          0% { transform: translateY(20px); opacity: 0; }
+          100% { transform: translateY(0); opacity: 1; }
         }
-
-        @keyframes yeSublineReveal {
-          0% {
-            transform: translateY(12px);
-            opacity: 0.25;
-          }
-          100% {
-            transform: translateY(0px);
-            opacity: 0.92;
-          }
-        }
-
-        .ye-subline-anim {
-          font-size: 10px;
-          font-weight: 100;
-          letter-spacing: 0.2px;
-          font-Style: italic;
-          color: #dfe7f0;
+        .ye-splash-simple-text {
+          font-family: 'Plus Jakarta Sans', 'DM Sans', system-ui, sans-serif;
+          font-size: clamp(22px, 5.5vw, 38px);
+          font-weight: 800;
+          letter-spacing: 0.04em;
+          color: #0f172a;
           text-align: center;
-          animation: yeSublineReveal 0.95s ease-out forwards;
+          animation: yeSimpleRise 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
 
-        @keyframes yeLineGrow {
-          0% { width: 0px; opacity: 0; }
-          100% { width: 110px; opacity: 0.9; }
+        /* Auto-scrolling Banner Marquee */
+        @keyframes yeBannerScroll {
+          0% { transform: translateX(0); }
+          100% { transform: translateX(-50%); }
+        }
+        .ye-banner-viewport {
+          width: 100%;
+          overflow: hidden;
+          margin-bottom: 16px;
+          border-radius: 10px;
+          border: 1px solid #e2e8f0;
+          background: #ffffff;
+        }
+        .ye-banner-track {
+          display: flex;
+          gap: 10px;
+          width: max-content;
+          padding: 8px;
+          animation: yeBannerScroll 36s linear infinite;
+        }
+        .ye-banner-track:hover {
+          animation-play-state: paused;
+        }
+        .ye-banner-slide {
+          position: relative;
+          width: 240px;
+          height: 112px;
+          border-radius: 8px;
+          overflow: hidden;
+          flex-shrink: 0;
+          background: #0f172a;
+        }
+        .ye-banner-slide img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          opacity: 0.82;
+        }
+        .ye-banner-caption {
+          position: absolute;
+          left: 8px;
+          bottom: 8px;
+          background: rgba(15, 23, 42, 0.78);
+          color: #ffffff;
+          font-size: 11px;
+          font-weight: 700;
+          padding: 3px 8px;
+          border-radius: 4px;
         }
 
-        .ye-splash-line {
-          height: 1.5px;
-          background: linear-gradient(90deg, transparent, #f59e0b, transparent);
-          animation: yeLineGrow 0.8s ease-out 0.2s both;
+        /* Two Bold Lines Menu Icon */
+        .ye-two-line-icon {
+          display: inline-flex;
+          flex-direction: column;
+          justify-content: center;
+          gap: 4.5px;
+          width: 18px;
+        }
+        .ye-two-line-icon span {
+          display: block;
+          width: 100%;
+          height: 2.5px;
+          border-radius: 2px;
+          background-color: #0f172a;
         }
 
-        .ye-subline-anim {
-          font-size: 11.5px;
-          font-weight: 600;
-          letter-spacing: 0.9px;
-          color: #e2e8f0;
-          text-align: center;
-          max-width: 360px;
-          line-height: 1.45;
-          animation: yeSublineReveal 0.9s ease-out 0.3s both;
-        }
-
-        @keyframes yeFloatLoop {
-          0%, 100% { transform: translateY(0px) scale(1.8); }
-        }
-        @keyframes yeSlideLeftCombine {
-          0% { transform: translateX(-140px); opacity: 0; }
-          100% { transform: translateX(0px); opacity: 1; }
-        }
-        .ye-logo-anim {
-          animation: yeLogoHoverIn 0.9s ease-out forwards;
-        }
-        .ye-text-left {
-          animation: yeSlideLeftCombine 1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-        }
-
-        /* Website Entrance Animations after Splash */
         @keyframes yeNavSlideIn {
           0% { transform: translateY(-10px); opacity: 0; }
           100% { transform: translateY(0); opacity: 1; }
@@ -519,11 +442,6 @@ const Homepage = () => {
           grid-template-columns: 1.4fr 1fr;
           gap: 24px;
         }
-        .admin-grid {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 16px;
-        }
 
         /* Left Slide-Out Drawer (Mobile) */
         .ye-drawer-backdrop {
@@ -539,11 +457,32 @@ const Homepage = () => {
           max-width: 320px;
           height: 100%;
           background: #ffffff;
+          font-family: 'Plus Jakarta Sans', 'DM Sans', sans-serif;
           box-shadow: 8px 0 30px rgba(8, 22, 36, 0.35);
           display: flex;
           flex-direction: column;
           overflow-y: auto;
           animation: yeDrawerSlideRight 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        .ye-drawer-nav-btn {
+          font-family: 'Plus Jakarta Sans', 'DM Sans', sans-serif;
+          text-align: left;
+          padding: 11px 12px;
+          background-color: transparent;
+          border: none;
+          border-radius: 7px;
+          font-weight: 700;
+          font-size: 13.5px;
+          color: #0f172a;
+          cursor: pointer;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          text-decoration: none;
+        }
+        .ye-drawer-nav-btn.active {
+          background-color: #0f172a;
+          color: #ffffff;
         }
         @keyframes yeDrawerSlideRight {
           0% { transform: translateX(-100%); }
@@ -553,6 +492,11 @@ const Homepage = () => {
         @media (max-width: 900px) {
           .desktop-only { display: none !important; }
           .mobile-only { display: flex !important; }
+
+          .ye-banner-slide {
+            width: 190px;
+            height: 92px;
+          }
 
           @keyframes yeHeaderLogoDrop {
             0% { transform: translateY(-14px) scale(0.9); opacity: 0; }
@@ -568,11 +512,13 @@ const Homepage = () => {
           .ye-brand-text-anim {
             animation: yeHeaderTextIn 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
           }
+
+          /* 2 Products Visible in One Row + Horizontal Swipe */
           .product-grid {
             display: flex !important;
             flex-direction: row !important;
             flex-wrap: nowrap !important;
-            gap: 12px !important;
+            gap: 10px !important;
             overflow-x: auto !important;
             overflow-y: hidden !important;
             scroll-snap-type: x mandatory;
@@ -584,45 +530,43 @@ const Homepage = () => {
             display: none;
           }
           .product-grid > .ye-card-entrance {
-            flex: 0 0 68% !important;
-            max-width: 260px;
+            flex: 0 0 calc(50% - 5px) !important;
+            max-width: calc(50% - 5px);
             scroll-snap-align: start;
           }
-
-
-
-                  .ye-mobile-top-strip {
-            display: none !important;
+          .ye-card-img-wrap {
+            height: 125px !important;
           }
+          .ye-card-body { padding: 8px !important; }
+          .ye-card-title { font-size: 12px !important; }
+          .ye-card-actions { padding: 0 8px 8px !important; }
+          .ye-card-actions button { padding: 7px 6px !important; font-size: 11px !important; }
+
+          .ye-mobile-top-strip { display: none !important; }
           .responsive-container { padding: 0 14px; }
-          .header-main-row {
-            padding: 9px 0;
-            gap: 10px;
-          }
-          .ye-mobile-main {
-            padding-bottom: calc(124px + env(safe-area-inset-bottom, 0px)) !important;
-          }
+          .header-main-row { padding: 9px 0; gap: 10px; }
+          .ye-mobile-main { padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)) !important; }
+
+          /* Edge-to-Edge Solid Black Bottom Nav */
           .ye-mobile-bottom-nav {
             position: fixed;
-            left: 12px;
-            right: 12px;
-            bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+            left: 0;
+            right: 0;
+            bottom: 0;
             z-index: 4200;
             display: grid !important;
             grid-template-columns: repeat(4, 1fr);
-            gap: 6px;
-            background: rgba(241, 245, 249, 0.88);
-            backdrop-filter: blur(16px) saturate(160%);
-            -webkit-backdrop-filter: blur(16px) saturate(160%);
-            border: 1px solid rgba(15, 41, 66, 0.14);
-            border-radius: 999px;
-            padding: 6px;
-            box-shadow: 0 12px 28px rgba(15, 23, 42, 0.18);
+            gap: 0;
+            background: #0f172a;
+            border-top: 1px solid #1e293b;
+            border-radius: 0;
+            padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+            box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.25);
           }
           .ye-mobile-bottom-btn {
             background: transparent;
             border: none;
-            color: #334155;
+            color: #e2e8f0;
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -631,18 +575,17 @@ const Homepage = () => {
             font-size: 10px;
             font-weight: 700;
             padding: 6px 4px;
-            border-radius: 999px;
+            border-radius: 0;
             cursor: pointer;
             text-decoration: none;
             transition: transform 0.18s ease, background-color 0.2s ease, color 0.2s ease;
           }
           .ye-mobile-bottom-btn:active {
-            transform: scale(0.92);
+            transform: scale(0.94);
           }
           .ye-mobile-bottom-btn.active {
-            color: #0f2942;
-            background: rgba(255, 255, 255, 0.96);
-            box-shadow: 0 3px 10px rgba(15, 23, 42, 0.1);
+            color: #ffffff;
+            background: #1e293b;
           }
           .ye-mobile-menu-btn {
             background: #f1f5f9 !important;
@@ -651,102 +594,21 @@ const Homepage = () => {
             border-radius: 999px !important;
             padding: 7px 14px !important;
             box-shadow: 0 2px 8px rgba(15, 41, 66, 0.08);
-            transition: transform 0.16s ease, background-color 0.2s ease;
-          }
-          .ye-mobile-menu-btn:active {
-            transform: scale(0.94);
           }
           .ye-mobile-footer {
-            padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)) !important;
+            padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px)) !important;
           }
-
-          .mobile-brand-title {
-            font-size: 16.5px !important;
-            letter-spacing: 0.5px !important;
-          }
-          .mobile-brand-sub {
-            font-size: 9.5px !important;
-            letter-spacing: 2px !important;
-          }
-          .mobile-top-bar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-          }
-          .mobile-search-wrap {
-            padding-bottom: 10px;
-            flex-direction: column;
-            gap: 6px;
-          }
-          .inquiry-layout {
-            grid-template-columns: 1fr;
-            gap: 14px;
-          }
-          .admin-grid {
-            grid-template-columns: 1fr;
-          }
-          .ye-footer-text {
-            font-size: 11px !important;
-            text-align: center !important;
-          }
-          .ye-footer-sub {
-            font-size: 9.5px !important;
-            letter-spacing: 0.3px;
-            text-align: center !important;
-          }
-          .ye-modal-card {
-            max-height: 88vh;
-            overflow-y: auto;
-            border-radius: 10px !important;
-          }
+          .mobile-brand-title { font-size: 16.5px !important; letter-spacing: 0.5px !important; }
+          .mobile-brand-sub { font-size: 9.5px !important; letter-spacing: 2px !important; }
+          .mobile-search-wrap { padding-bottom: 10px; flex-direction: column; gap: 6px; }
+          .inquiry-layout { grid-template-columns: 1fr; gap: 14px; }
+          .ye-footer-text { font-size: 11px !important; text-align: center !important; }
+          .ye-footer-sub { font-size: 9.5px !important; letter-spacing: 0.3px; text-align: center !important; }
+          .ye-modal-card { max-height: 88vh; overflow-y: auto; border-radius: 10px !important; }
         }
-
-        @media (max-width: 480px) {
-          .product-grid {
-            grid-template-columns: 1fr;
-            gap: 14px;
-          }
-        }
-
-        @media (max-width: 900px) {
-          .product-grid {
-
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-
-            
-                      .product-grid {
-            display: flex;
-            flex-direction: row;
-            gap: 12px;
-            overflow-x: auto;
-            overflow-y: hidden;
-            scroll-snap-type: x mandatory;
-            -webkit-overflow-scrolling: touch;
-            scrollbar-width: none;
-            padding: 2px 2px 10px;
-          }
-          .product-grid::-webkit-scrollbar {
-            display: none;
-          }
-          .product-grid > .ye-card-entrance {
-            flex: 0 0 68%;
-            max-width: 260px;
-            scroll-snap-align: start;
-          }
-
-            gap: 10px;
-          }
-          .ye-card-body { padding: 10px !important; }
-          .ye-card-title { font-size: 13px !important; }
-          .ye-card-actions { flex-direction: column !important; gap: 6px !important; }
-        }
-          
 
         @media (min-width: 2200px) {
-          .responsive-container {
-            max-width: 2200px;
-          }
+          .responsive-container { max-width: 2200px; }
           body { font-size: 18px; }
         }
       `}</style>
@@ -773,11 +635,10 @@ const Homepage = () => {
         </div>
       )}
 
-      {/* Top Contact & GST Strip (Matches Poster Footer Info) */}
-            <div
+      {/* Top Contact & GST Strip (Desktop) */}
+      <div
         className="ye-mobile-top-strip"
         style={{
-
           backgroundColor: '#1a374f',
           color: '#e2e8f0',
           fontSize: '12.5px',
@@ -796,19 +657,11 @@ const Homepage = () => {
           }}
         >
           <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', alignItems: 'center' }}>
-            <a
-              href={`tel:${companyInfo.phone}`}
-              style={{ color: '#ffffff', textDecoration: 'none', fontWeight: '600' }}
-            >
-              <i style={{ color: '#39be6c' }} className="fa-brands fa-whatsapp"></i>{' '}
-              {companyInfo.phone}
+            <a href={`tel:${companyInfo.phone}`} style={{ color: '#ffffff', textDecoration: 'none', fontWeight: '600' }}>
+              <i style={{ color: '#39be6c' }} className="fa-brands fa-whatsapp"></i> {companyInfo.phone}
             </a>
-            <a
-              href={`mailto:${companyInfo.email}`}
-              style={{ color: '#fffefd', textDecoration: 'none', fontWeight: '600' }}
-            >
-              <i style={{ color: '#fbbf24' }} className="fa-solid fa-envelope"></i>{' '}
-              {companyInfo.email}
+            <a href={`mailto:${companyInfo.email}`} style={{ color: '#fffefd', textDecoration: 'none', fontWeight: '600' }}>
+              <i style={{ color: '#fbbf24' }} className="fa-solid fa-envelope"></i> {companyInfo.email}
             </a>
             <span
               style={{
@@ -825,65 +678,22 @@ const Homepage = () => {
             </span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-            <a
-              href="https://instagram.com"
-              target="_blank"
-              rel="noreferrer"
-              aria-label="Instagram"
-              style={{ color: '#ffffff', textDecoration: 'none', fontSize: '15px' }}
-            >
+            <a href="https://instagram.com" target="_blank" rel="noreferrer" aria-label="Instagram" style={{ color: '#ffffff', textDecoration: 'none', fontSize: '15px' }}>
               <i className="fa-brands fa-twitter"></i>
             </a>
-            <a
-              href="https://facebook.com"
-              target="_blank"
-              rel="noreferrer"
-              aria-label="Facebook"
-              style={{ color: '#ffffff', textDecoration: 'none', fontSize: '15px', fontWeight: '900' }}
-            >
+            <a href="https://facebook.com" target="_blank" rel="noreferrer" aria-label="Facebook" style={{ color: '#ffffff', textDecoration: 'none', fontSize: '15px', fontWeight: '900' }}>
               <i className="fa-brands fa-square-facebook"></i>
             </a>
-            <a
-              href="https://x.com"
-              target="_blank"
-              rel="noreferrer"
-              aria-label="X"
-              style={{ color: '#ffffff', textDecoration: 'none', fontSize: '15px', fontWeight: '300' }}
-            >
+            <a href="https://x.com" target="_blank" rel="noreferrer" aria-label="X" style={{ color: '#ffffff', textDecoration: 'none', fontSize: '15px', fontWeight: '300' }}>
               𝕏
             </a>
-            <a
-              href="https://linkedin.com"
-              target="_blank"
-              rel="noreferrer"
-              aria-label="LinkedIn"
-              style={{ color: '#ffffff', textDecoration: 'none', fontSize: '15px', fontWeight: '900' }}
-            >
+            <a href="https://linkedin.com" target="_blank" rel="noreferrer" aria-label="LinkedIn" style={{ color: '#ffffff', textDecoration: 'none', fontSize: '15px', fontWeight: '900' }}>
               <i className="fa-brands fa-square-linkedin"></i>
             </a>
-            <a
-              href="https://ebay.com"
-              target="_blank"
-              rel="noreferrer"
-              aria-label="eBay"
-              style={{ color: '#ffffff', textDecoration: 'none', fontSize: '15px', fontWeight: '600' }}
-            >
+            <a href="https://ebay.com" target="_blank" rel="noreferrer" aria-label="eBay" style={{ color: '#ffffff', textDecoration: 'none', fontSize: '15px', fontWeight: '600' }}>
               ebay
             </a>
           </div>
-        </div>
-
-        
-         {/* Mobile Clean Top Strip (Minimal / No GST & Inquiry) */}
-        <div className="responsive-container mobile-only mobile-top-bar">
-          <span style={{ fontSize: '10.5px', fontWeight: '700', color: '#fbbf24' }}>
-            
-          </span>
-        
-
-          
-
-          
         </div>
       </div>
 
@@ -900,68 +710,47 @@ const Homepage = () => {
       >
         <div className="responsive-container">
           <div className="header-main-row">
-            {/* Brand Identity with Logo */}
-                        <div
-              onClick={() => setActiveTab('catalog')}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '10px',
-                cursor: 'pointer'
+            {/* Brand Identity */}
+            <div
+              onClick={() => {
+                setSelectedProductPage(null);
+                setActiveTab('catalog');
               }}
+              style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer' }}
             >
               <div className="ye-brand-logo-anim">
                 <YaduvanshiLogo />
               </div>
               <div className="ye-brand-text-anim">
-
-
                 <div
                   className="mobile-brand-title"
-                  style={{
-                    fontSize: '24px',
-                    fontWeight: '500',
-                    letterSpacing: '0.6px',
-                    color: '#0f2942',
-                    lineHeight: '1.05'
-                  }}
+                  style={{ fontSize: '24px', fontWeight: '500', letterSpacing: '0.6px', color: '#0f2942', lineHeight: '1.05' }}
                 >
-                  {companyInfo.name}<span style={{ fontSize: 'clamp(13px, 1.4vw, 10px)', lineHeight: 1, verticalAlign: 'super', marginLeft: '2px', fontWeight: 500 }}>®</span>
+                  {companyInfo.name}
+                  <span style={{ fontSize: 'clamp(13px, 1.4vw, 10px)', lineHeight: 1, verticalAlign: 'super', marginLeft: '2px', fontWeight: 500 }}>®️</span>
                 </div>
                 <div
                   className="mobile-brand-sub"
-                  style={{
-                    fontSize: '11.5px',
-                    fontWeight: '600',
-                    letterSpacing: '3px',
-                    color: '#d97706',
-                    marginTop: '2px'
-                  }}
+                  style={{ fontSize: '11.5px', fontWeight: '600', letterSpacing: '3px', color: '#d97706', marginTop: '2px' }}
                 >
                   — {companyInfo.subName} —
                 </div>
                 <div
                   className="desktop-only"
-                  style={{
-                    fontSize: '9.5px',
-                    fontWeight: '700',
-                    letterSpacing: '0.5px',
-                    color: '#475569',
-                    marginTop: '3px',
-                    lineHeight: '1.2'
-                  }}
+                  style={{ fontSize: '9.5px', fontWeight: '700', letterSpacing: '0.5px', color: '#475569', marginTop: '3px', lineHeight: '1.2' }}
                 >
                   {companyInfo.tagline}
                 </div>
               </div>
             </div>
 
+            {/* Desktop Search */}
             <div className="desktop-only" style={{ flex: '1', maxWidth: '420px' }}>
               <input
                 type="text"
                 placeholder="🔍︎ Search AVR,Pannel,Relay and more"
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => handleSearchChange(e.target.value)}
                 style={{
                   width: '100%',
                   padding: '9px 14px',
@@ -974,7 +763,7 @@ const Homepage = () => {
               />
             </div>
 
-            {/* Right Action Buttons (Desktop untouched) */}
+            {/* Desktop Right Buttons */}
             <div className="desktop-only" style={{ gap: '10px', alignItems: 'center' }}>
               {isAdminLoggedIn && (
                 <button
@@ -990,12 +779,15 @@ const Homepage = () => {
                     cursor: 'pointer'
                   }}
                 >
-                  ⚙️ MANAGE PRODUCTS
+                  ⚙️ ADMIN CONSOLE
                 </button>
               )}
 
               <button
-                onClick={() => setActiveTab('catalog')}
+                onClick={() => {
+                  setSelectedProductPage(null);
+                  setActiveTab('catalog');
+                }}
                 style={{
                   backgroundColor: '#d97706',
                   color: '#ffffff',
@@ -1029,20 +821,11 @@ const Homepage = () => {
                 }}
               >
                 INQUIRY LIST
-                <span
-                  style={{
-                    backgroundColor: '#d97706',
-                    color: '#fff',
-                    borderRadius: '999px',
-                    padding: '2px 5px',
-                    fontSize: '9px'
-                  }}
-                >
+                <span style={{ backgroundColor: '#d97706', color: '#fff', borderRadius: '999px', padding: '2px 5px', fontSize: '9px' }}>
                   {totalInquiryQty}
                 </span>
               </button>
 
-              {/* Inquiry List के साइड में Three Dots (⋮) */}
               <div style={{ position: 'relative' }}>
                 <button
                   type="button"
@@ -1113,25 +896,20 @@ const Homepage = () => {
               </div>
             </div>
 
-            {/* Mobile Clean Quick Action (Opens Left Slide Drawer) */}
+            {/* Mobile Menu Button (2 Bold Lines) */}
             <div className="mobile-only" style={{ gap: '6px', alignItems: 'center' }}>
               <button
-                               type="button"
+                type="button"
                 onClick={() => setMobileMenuOpen(true)}
                 aria-label="Open Sidebar Menu"
                 className="ye-mobile-menu-btn"
-                style={{
-                  fontSize: '12px',
-                  fontWeight: '700',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px'
-                }}
+                style={{ fontSize: '12px', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '7px' }}
               >
-                <span>☰</span>
+                <span className="ye-two-line-icon" aria-hidden="true">
+                  <span />
+                  <span />
+                </span>
                 <span>Menu</span>
-
               </button>
             </div>
           </div>
@@ -1142,7 +920,7 @@ const Homepage = () => {
               type="text"
               placeholder="🔍︎ Search AVR,Pannel,Relay and more"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => handleSearchChange(e.target.value)}
               style={{
                 width: '100%',
                 padding: '9px 12px',
@@ -1155,7 +933,7 @@ const Homepage = () => {
             />
           </div>
 
-          {/* Desktop Clean Navigation Bar (Only Customer Links + Smooth Entrance) */}
+          {/* Desktop Nav */}
           <nav
             className="desktop-only ye-nav-entrance"
             style={{
@@ -1168,7 +946,10 @@ const Homepage = () => {
             }}
           >
             <button
-              onClick={() => setActiveTab('catalog')}
+              onClick={() => {
+                setSelectedProductPage(null);
+                setActiveTab('catalog');
+              }}
               style={{
                 background: 'none',
                 border: 'none',
@@ -1191,10 +972,7 @@ const Homepage = () => {
             >
               Request Quote / Send Mail
             </button>
-            <a
-              href={`tel:${companyInfo.phone}`}
-              style={{ color: '#0f2942', textDecoration: 'none' }}
-            >
+            <a href={`tel:${companyInfo.phone}`} style={{ color: '#0f2942', textDecoration: 'none' }}>
               Call Technical Support
             </a>
             {isAdminLoggedIn && (
@@ -1208,141 +986,51 @@ const Homepage = () => {
                   cursor: 'pointer'
                 }}
               >
-                + Owner Upload Panel
+                Admin Console
               </button>
             )}
           </nav>
         </div>
       </header>
 
-      {/* Left Slide-Out Navigation Drawer (Mobile Enterprise / NASA Style) */}
+      {/* Left Slide-Out Navigation Drawer (Mobile) */}
       {mobileMenuOpen && (
-        <div
-          className="mobile-only ye-drawer-backdrop"
-          onClick={() => setMobileMenuOpen(false)}
-        >
+        <div className="mobile-only ye-drawer-backdrop" onClick={() => setMobileMenuOpen(false)}>
           <aside className="ye-left-drawer" onClick={(e) => e.stopPropagation()}>
-            {/* Drawer Header */}
-            <div
-              style={{
-                background: 'linear-gradient(135deg, #0f2942 0%, #1b3f63 100%)',
-                color: '#ffffff',
-                padding: '18px 16px',
-                borderBottom: '3px solid #d97706'
-              }}
-            >
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: '10px'
-                }}
-              >
+            <div style={{ background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 100%)', color: '#ffffff', padding: '18px 16px', borderBottom: '2px solid #0f172a' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                   <YaduvanshiLogo />
                   <div>
-                    <div style={{ fontSize: '15px', fontWeight: '800', letterSpacing: '0.6px' }}>
-                      {companyInfo.name}
-                    </div>
-                    <div
-                      style={{
-                        fontSize: '10px',
-                        fontWeight: '700',
-                        letterSpacing: '2px',
-                        color: '#fbbf24'
-                      }}
-                    >
-                      {companyInfo.subName}
-                    </div>
+                    <div style={{ fontSize: '15px', fontWeight: '800', letterSpacing: '0.6px' }}>{companyInfo.name}</div>
+                    <div style={{ fontSize: '10px', fontWeight: '700', letterSpacing: '2px', color: '#e2e8f0' }}>{companyInfo.subName}</div>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen(false)}
                   aria-label="Close Menu"
-                  style={{
-                    background: 'rgba(255,255,255,0.14)',
-                    color: '#ffffff',
-                    border: 'none',
-                    borderRadius: '6px',
-                    width: '30px',
-                    height: '30px',
-                    fontSize: '15px',
-                    fontWeight: '700',
-                    cursor: 'pointer'
-                  }}
+                  style={{ background: 'rgba(255,255,255,0.14)', color: '#ffffff', border: 'none', borderRadius: '6px', width: '30px', height: '30px', fontSize: '15px', fontWeight: '700', cursor: 'pointer' }}
                 >
                   ✕
                 </button>
               </div>
-              <div
-                style={{
-                  fontSize: '10px',
-                  color: '#cbd5e1',
-                  marginTop: '10px',
-                  lineHeight: '1.35'
-                }}
-              >
-                {companyInfo.tagline}
-              </div>
+              <div style={{ fontSize: '10px', color: '#cbd5e1', marginTop: '10px', lineHeight: '1.35' }}>{companyInfo.tagline}</div>
             </div>
 
-            {/* Primary Navigation Links */}
-            <div
-              style={{
-                padding: '14px 12px',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '6px',
-                borderBottom: '1px solid #e2e8f0'
-              }}
-            >
-              <div
-                style={{
-                  fontSize: '10.5px',
-                  fontWeight: '800',
-                  color: '#64748b',
-                  letterSpacing: '0.8px',
-                  padding: '0 8px 4px'
-                }}
-              >
-                NAVIGATION
-              </div>
+            <div style={{ padding: '14px 12px', display: 'flex', flexDirection: 'column', gap: '6px', borderBottom: '1px solid #e2e8f0' }}>
+              <div style={{ fontSize: '10.5px', fontWeight: '800', color: '#64748b', letterSpacing: '0.8px', padding: '0 8px 4px' }}>NAVIGATION</div>
 
               <button
                 type="button"
                 onClick={() => {
+                  setSelectedProductPage(null);
                   setActiveTab('catalog');
                   setMobileMenuOpen(false);
                 }}
-                style={{
-                  textAlign: 'left',
-                  padding: '11px 12px',
-                  backgroundColor: activeTab === 'catalog' ? '#fef3c7' : 'transparent',
-                  border: 'none',
-                  borderRadius: '7px',
-                  fontWeight: '700',
-                  fontSize: '13.5px',
-                  color: activeTab === 'catalog' ? '#b45309' : '#0f2942',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center'
-                }}
+                className={`ye-drawer-nav-btn ${activeTab === 'catalog' ? 'active' : ''}`}
               >
-                <span>📦 Product Catalog</span>
-                <span
-                  style={{
-                    backgroundColor: '#e2e8f0',
-                    color: '#0f2942',
-                    borderRadius: '999px',
-                    padding: '2px 8px',
-                    fontSize: '11px'
-                  }}
-                >
-                  {products.length}
-                </span>
+                <span>Product Catalog</span>
               </button>
 
               <button
@@ -1351,51 +1039,17 @@ const Homepage = () => {
                   setActiveTab('inquiry');
                   setMobileMenuOpen(false);
                 }}
-                style={{
-                  textAlign: 'left',
-                  padding: '11px 12px',
-                  backgroundColor: activeTab === 'inquiry' ? '#fef3c7' : 'transparent',
-                  border: 'none',
-                  borderRadius: '7px',
-                  fontWeight: '700',
-                  fontSize: '13.5px',
-                  color: activeTab === 'inquiry' ? '#b45309' : '#0f2942',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center'
-                }}
+                className={`ye-drawer-nav-btn ${activeTab === 'inquiry' ? 'active' : ''}`}
               >
-                <span>✉️ Request Quote / Send Mail</span>
-                <span
-                  style={{
-                    backgroundColor: '#d97706',
-                    color: '#ffffff',
-                    borderRadius: '999px',
-                    padding: '2px 8px',
-                    fontSize: '11px'
-                  }}
-                >
-                  {totalInquiryQty}
-                </span>
+                <span>Request Quote / Send Mail</span>
               </button>
 
               <a
                 href={`tel:${companyInfo.phone}`}
                 onClick={() => setMobileMenuOpen(false)}
-                style={{
-                  padding: '11px 12px',
-                  borderRadius: '7px',
-                  fontWeight: '700',
-                  fontSize: '13.5px',
-                  color: '#0f2942',
-                  textDecoration: 'none',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px'
-                }}
+                className="ye-drawer-nav-btn"
               >
-                <span>📞 Call Technical Support</span>
+                <span>Call Technical Support</span>
               </a>
 
               {isAdminLoggedIn ? (
@@ -1405,19 +1059,9 @@ const Homepage = () => {
                     setActiveTab('admin');
                     setMobileMenuOpen(false);
                   }}
-                  style={{
-                    textAlign: 'left',
-                    padding: '11px 12px',
-                    backgroundColor: activeTab === 'admin' ? '#d1fae5' : 'transparent',
-                    border: 'none',
-                    borderRadius: '7px',
-                    fontWeight: '700',
-                    fontSize: '13.5px',
-                    color: '#047857',
-                    cursor: 'pointer'
-                  }}
+                  className={`ye-drawer-nav-btn ${activeTab === 'admin' ? 'active' : ''}`}
                 >
-                  ⚙️ + Owner Upload Panel
+                  <span>Admin Console</span>
                 </button>
               ) : (
                 <button
@@ -1427,67 +1071,34 @@ const Homepage = () => {
                     setLoginError('');
                     setShowLoginModal(true);
                   }}
-                  style={{
-                    textAlign: 'left',
-                    padding: '11px 12px',
-                    backgroundColor: '#f8fafc',
-                    border: '1px solid #e2e8f0',
-                    borderRadius: '7px',
-                    fontWeight: '700',
-                    fontSize: '13px',
-                    color: '#0f2942',
-                    cursor: 'pointer',
-                    marginTop: '4px'
-                  }}
+                  className="ye-drawer-nav-btn"
+                  style={{ border: '1px solid #e2e8f0', marginTop: '4px' }}
                 >
-                  🔐 Admin Login
+                  <span>Admin Login</span>
                 </button>
               )}
             </div>
 
-            {/* Categories Inside Drawer for Quick Deep Jump */}
-            <div
-              style={{
-                padding: '14px 12px',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '6px',
-                borderBottom: '1px solid #e2e8f0'
-              }}
-            >
-              <div
-                style={{
-                  fontSize: '10.5px',
-                  fontWeight: '800',
-                  color: '#64748b',
-                  letterSpacing: '0.8px',
-                  padding: '0 8px 4px'
-                }}
-              >
-                CATEGORIES
-              </div>
+            <div style={{ padding: '14px 12px', display: 'flex', flexDirection: 'column', gap: '6px', borderBottom: '1px solid #e2e8f0' }}>
+              <div style={{ fontSize: '10.5px', fontWeight: '800', color: '#64748b', letterSpacing: '0.8px', padding: '0 8px 4px' }}>CATEGORIES</div>
               {categories.map((cat) => (
                 <button
                   key={cat}
                   type="button"
                   onClick={() => {
                     setSelectedCategory(cat);
+                    setSelectedProductPage(null);
                     setActiveTab('catalog');
                     setMobileMenuOpen(false);
                   }}
                   style={{
+                    fontFamily: "'Plus Jakarta Sans', 'DM Sans', sans-serif",
                     textAlign: 'left',
                     padding: '8px 12px',
                     borderRadius: '6px',
                     border: 'none',
-                    backgroundColor:
-                      activeTab === 'catalog' && selectedCategory === cat
-                        ? '#0f2942'
-                        : 'transparent',
-                    color:
-                      activeTab === 'catalog' && selectedCategory === cat
-                        ? '#ffffff'
-                        : '#334155',
+                    backgroundColor: activeTab === 'catalog' && selectedCategory === cat ? '#0f172a' : 'transparent',
+                    color: activeTab === 'catalog' && selectedCategory === cat ? '#ffffff' : '#0f172a',
                     fontSize: '12.5px',
                     fontWeight: '600',
                     cursor: 'pointer'
@@ -1498,51 +1109,15 @@ const Homepage = () => {
               ))}
             </div>
 
-            {/* Contact & Official Details Inside Drawer */}
-            <div
-              style={{
-                padding: '14px 16px',
-                backgroundColor: '#f8fafc',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '8px',
-                fontSize: '12px',
-                color: '#334155',
-                marginTop: 'auto'
-              }}
-            >
-              <div
-                style={{
-                  fontSize: '10.5px',
-                  fontWeight: '800',
-                  color: '#64748b',
-                  letterSpacing: '0.8px'
-                }}
-              >
-                OFFICIAL DETAILS
-              </div>
-              <a
-                href={`tel:${companyInfo.phone}`}
-                style={{ color: '#0f2942', textDecoration: 'none', fontWeight: '600' }}
-              >
-                <i style={{ color: '#16a34a' }} className="fa-brands fa-whatsapp"></i>{' '}
-                {companyInfo.phone}
+            <div style={{ padding: '14px 16px', backgroundColor: '#f8fafc', display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '12px', color: '#334155', marginTop: 'auto' }}>
+              <div style={{ fontSize: '10.5px', fontWeight: '800', color: '#64748b', letterSpacing: '0.8px' }}>OFFICIAL DETAILS</div>
+              <a href={`tel:${companyInfo.phone}`} style={{ color: '#0f172a', textDecoration: 'none', fontWeight: '600' }}>
+                <i style={{ color: '#0f172a' }} className="fa-brands fa-whatsapp"></i> {companyInfo.phone}
               </a>
-              <a
-                href={`mailto:${companyInfo.email}`}
-                style={{
-                  color: '#0f2942',
-                  textDecoration: 'none',
-                  fontWeight: '600',
-                  wordBreak: 'break-all'
-                }}
-              >
-                <i style={{ color: '#d97706' }} className="fa-solid fa-envelope"></i>{' '}
-                {companyInfo.email}
+              <a href={`mailto:${companyInfo.email}`} style={{ color: '#0f172a', textDecoration: 'none', fontWeight: '600', wordBreak: 'break-all' }}>
+                <i style={{ color: '#0f172a' }} className="fa-solid fa-envelope"></i> {companyInfo.email}
               </a>
-              <div style={{ fontSize: '11px', fontWeight: '700', color: '#475569' }}>
-                GST: {companyInfo.gst}
-              </div>
+              <div style={{ fontSize: '11px', fontWeight: '700', color: '#475569' }}>GST: {companyInfo.gst}</div>
             </div>
           </aside>
         </div>
@@ -1551,9 +1126,8 @@ const Homepage = () => {
       {/* Main Content */}
       <main className="responsive-container ye-mobile-main" style={{ paddingTop: '22px', paddingBottom: '48px', flex: 1 }}>
         {/* TAB 1: CUSTOMER PRODUCT CATALOG */}
-        {activeTab === 'catalog' && (
-
-                    selectedProductPage ? (
+        {activeTab === 'catalog' &&
+          (selectedProductPage ? (
             <Product
               product={selectedProductPage}
               products={products}
@@ -1571,214 +1145,181 @@ const Homepage = () => {
               }}
             />
           ) : (
-          <div>
-            {/* Category Filter Buttons */}
-            <div
-              className="ye-nav-entrance"
-              style={{
-                display: 'flex',
-                gap: '8px',
-                overflowX: 'auto',
-                paddingBottom: '14px',
-                marginBottom: '14px'
-              }}
-            >
-              {categories.map((cat) => (
-                <button
-                  key={cat}
-                  onClick={() => setSelectedCategory(cat)}
-                  style={{
-                    padding: '8px 16px',
-                    borderRadius: '20px',
-                    border: selectedCategory === cat ? '1px solid #0f2942' : '1px solid #cbd5e1',
-                    backgroundColor: selectedCategory === cat ? '#0f2942' : '#ffffff',
-                    color: selectedCategory === cat ? '#ffffff' : '#334155',
-                    fontWeight: '700',
-                    fontSize: '13px',
-                    whiteSpace: 'nowrap',
-                    cursor: 'pointer'
-                  }}
-                >
-                  {cat}
-                </button>
-              ))}
-            </div>
-
-            {loadingProducts ? (
-              <div style={{ backgroundColor: '#fff', padding: '36px', textAlign: 'center', borderRadius: '8px' }}>
-                Loading products from server...
+            <div>
+              {/* Auto-Scrolling Top Banner */}
+              <div className="ye-banner-viewport" aria-label="Featured Categories Banner">
+                <div className="ye-banner-track">
+                  {[...BANNER_SLIDES, ...BANNER_SLIDES].map((slide, idx) => (
+                    <div key={idx} className="ye-banner-slide">
+                      <img src={slide.img} alt={slide.title} />
+                      <span className="ye-banner-caption">{slide.title}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
-            ) : filteredProducts.length === 0 ? (
 
-
-
-                                        null
-            ) : filteredProducts.length === 0 ? (
-
-
+              {/* Category Filter Buttons */}
               <div
+                className="ye-nav-entrance"
                 style={{
-                  backgroundColor: '#ffffff',
-                  padding: '40px',
-                  textAlign: 'center',
-                  borderRadius: '8px',
-                  border: '1px solid #e2e8f0'
+                  display: 'flex',
+                  gap: '8px',
+                  overflowX: 'auto',
+                  paddingBottom: '14px',
+                  marginBottom: '14px'
                 }}
               >
-                <h3>No products found matching your search.</h3>
-                <button
-                  onClick={() => {
-                    setSearchQuery('');
-                    setSelectedCategory('All');
-                  }}
-                  style={{
-                    backgroundColor: '#d97706',
-                    color: '#fff',
-                    border: 'none',
-                    padding: '10px 18px',
-                    borderRadius: '4px',
-                    cursor: 'pointer',
-                    fontWeight: '700'
-                  }}
-                >
-                  Show All Products
-                </button>
+                {categories.map((cat) => (
+                  <button
+                    key={cat}
+                    onClick={() => setSelectedCategory(cat)}
+                    style={{
+                      padding: '8px 16px',
+                      borderRadius: '20px',
+                      border: selectedCategory === cat ? '1px solid #0f2942' : '1px solid #cbd5e1',
+                      backgroundColor: selectedCategory === cat ? '#0f2942' : '#ffffff',
+                      color: selectedCategory === cat ? '#ffffff' : '#334155',
+                      fontWeight: '700',
+                      fontSize: '13px',
+                      whiteSpace: 'nowrap',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    {cat}
+                  </button>
+                ))}
               </div>
-            ) : (
-              Object.entries(
-                filteredProducts.reduce((acc, item) => {
-                  const cat = item.category || 'Other';
-                  acc[cat] = acc[cat] || [];
-                  acc[cat].push(item);
-                  return acc;
-                }, {})
-              ).map(([catName, catItems]) => (
-                <div key={catName} style={{ marginBottom: '22px' }}>
-                  
 
-                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '10px' }}>
-                    <h3 style={{ margin: 0, color: '#0f2942', fontSize: '16px', borderBottom: '2px solid #0f2942', paddingBottom: '4px', display: 'inline-block' }}>
-                      {catName}
-                    </h3>
-                    {catItems.length > 1 && (
-                      <span className="mobile-only" style={{ fontSize: '11px', color: '#64748b', fontWeight: 600 }}>
-                        Swipe →
-                      </span>
-                    )}
-                  </div>
+              {loadingProducts ? (
+                <div style={{ backgroundColor: '#fff', padding: '36px', textAlign: 'center', borderRadius: '8px' }}>
+                  Loading products from server...
+                </div>
+              ) : filteredProducts.length === 0 ? (
+                <div style={{ backgroundColor: '#ffffff', padding: '40px', textAlign: 'center', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+                  <h3>No products found matching your search.</h3>
+                  <button
+                    onClick={() => {
+                      setSearchQuery('');
+                      setSelectedCategory('All');
+                    }}
+                    style={{
+                      backgroundColor: '#d97706',
+                      color: '#fff',
+                      border: 'none',
+                      padding: '10px 18px',
+                      borderRadius: '4px',
+                      cursor: 'pointer',
+                      fontWeight: '700'
+                    }}
+                  >
+                    Show All Products
+                  </button>
+                </div>
+              ) : (
+                Object.entries(
+                  filteredProducts.reduce((acc, item) => {
+                    const cat = item.category || 'Other';
+                    acc[cat] = acc[cat] || [];
+                    acc[cat].push(item);
+                    return acc;
+                  }, {})
+                ).map(([catName, catItems]) => (
+                  <div key={catName} style={{ marginBottom: '22px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '10px' }}>
+                      <h3 style={{ margin: 0, color: '#0f2942', fontSize: '16px', borderBottom: '2px solid #0f2942', paddingBottom: '4px', display: 'inline-block' }}>
+                        {catName}
+                      </h3>
+                      {catItems.length > 2 && (
+                        <span className="mobile-only" style={{ fontSize: '11px', color: '#64748b', fontWeight: 600 }}>
+                          Swipe →
+                        </span>
+                      )}
+                    </div>
 
-                  <div className="product-grid">
-                    {catItems.map((product) => (
-                      <div
-                        key={product.id}
-                        className="ye-card-entrance"
-                        style={{
-                          backgroundColor: '#ffffff',
-                          borderRadius: '7px',
-                          border: '1px solid #e2e8f0',
-                          overflow: 'hidden',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          justifyContent: 'space-between',
-                          boxShadow: '0 2px 8px rgba(15,41,66,0.04)'
-                        }}
-                      >
-                        <div>
-                          <div
-                            onClick={() => {
-                              setSelectedProductPage(product);
-                              window.scrollTo({ top: 0, behavior: 'smooth' });
-                            }}
-                            style={{
-                              height: '185px',
-                              backgroundColor: '#f8fafc',
-                              cursor: 'pointer',
-                              overflow: 'hidden'
-                            }}
-                          >
-                            <img
-                              src={product.image}
-                              alt={product.name}
-                              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                            />
-                          </div>
-
-                          <div className="ye-card-body" style={{ padding: '12px' }}>
-                            <div style={{ fontSize: '11px', color: '#64748b', fontWeight: 600 }}>
-                              {product.brand}
-                            </div>
-                            <h3
-                              className="ye-card-title"
+                    <div className="product-grid">
+                      {catItems.map((product) => (
+                        <div
+                          key={product.id}
+                          className="ye-card-entrance"
+                          style={{
+                            backgroundColor: '#ffffff',
+                            borderRadius: '7px',
+                            border: '1px solid #e2e8f0',
+                            overflow: 'hidden',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            justifyContent: 'space-between',
+                            boxShadow: '0 2px 8px rgba(15,41,66,0.04)'
+                          }}
+                        >
+                          <div>
+                            <div
+                              className="ye-card-img-wrap"
                               onClick={() => {
                                 setSelectedProductPage(product);
                                 window.scrollTo({ top: 0, behavior: 'smooth' });
                               }}
-                              style={{ margin: '4px 0 6px', fontSize: '14px', color: '#0f172a', cursor: 'pointer', lineHeight: 1.3 }}
+                              style={{ height: '185px', backgroundColor: '#f8fafc', cursor: 'pointer', overflow: 'hidden' }}
                             >
-                              {product.name}
-                            </h3>
-                                                        {product.price && (
-                              <div style={{ fontSize: '14px', color: '#0f766e', fontWeight: 800 }}>
-                                {product.price}
-                              </div>
-                            )}
+                              <img src={product.image} alt={product.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                            </div>
 
+                            <div className="ye-card-body" style={{ padding: '12px' }}>
+                              <div style={{ fontSize: '11px', color: '#64748b', fontWeight: 600 }}>{product.brand}</div>
+                              <h3
+                                className="ye-card-title"
+                                onClick={() => {
+                                  setSelectedProductPage(product);
+                                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                                }}
+                                style={{ margin: '4px 0 6px', fontSize: '14px', color: '#0f172a', cursor: 'pointer', lineHeight: 1.3 }}
+                              >
+                                {product.name}
+                              </h3>
+                              {product.price && (
+                                <div style={{ fontSize: '14px', color: '#0f766e', fontWeight: 800 }}>
+                                  {product.price}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="ye-card-actions" style={{ padding: '0 12px 12px' }}>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                addToInquiry(product);
+                                setActiveTab('inquiry');
+                              }}
+                              style={{
+                                width: '100%',
+                                backgroundColor: '#0f766e',
+                                color: '#ffffff',
+                                border: 'none',
+                                padding: '9px 10px',
+                                borderRadius: '5px',
+                                fontWeight: 700,
+                                fontSize: '12.5px',
+                                cursor: 'pointer'
+                              }}
+                            >
+                              Get Best Price
+                            </button>
                           </div>
                         </div>
-
-                        <div className="ye-card-actions" style={{ padding: '0 12px 12px' }}>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              addToInquiry(product);
-                              setActiveTab('inquiry');
-                            }}
-                            style={{
-                              width: '100%',
-                              backgroundColor: '#0f766e',
-                              color: '#ffffff',
-                              border: 'none',
-                              padding: '9px 10px',
-                              borderRadius: '5px',
-                              fontWeight: 700,
-                              fontSize: '12.5px',
-                              cursor: 'pointer'
-                            }}
-                          >
-                            Get Best Price
-                          </button>
-                        </div>
-                      </div>
-                    ))}
+                      ))}
+                    </div>
                   </div>
-                </div>
-              ))
-            )}
-          </div>
-          )
-
-          
-        )}
+                ))
+              )}
+            </div>
+          ))}
 
         {/* TAB 3: CUSTOMER INQUIRY LIST & DIRECT EMAIL */}
         {activeTab === 'inquiry' && (
           <div className="inquiry-layout ye-card-entrance">
-            <div
-              style={{
-                backgroundColor: '#ffffff',
-                padding: '24px',
-                borderRadius: '8px',
-                border: '1px solid #cbd5e1'
-              }}
-            >
-              <h2
-                style={{
-                  marginTop: 0,
-                  borderBottom: '2px solid #d97706',
-                  paddingBottom: '10px',
-                  color: '#0f2942'
-                }}
-              >
+            <div style={{ backgroundColor: '#ffffff', padding: '24px', borderRadius: '8px', border: '1px solid #cbd5e1' }}>
+              <h2 style={{ marginTop: 0, borderBottom: '2px solid #d97706', paddingBottom: '10px', color: '#0f2942' }}>
                 Your Inquiry Basket ({inquiryList.length})
               </h2>
               {inquiryList.length === 0 ? (
@@ -1786,15 +1327,7 @@ const Homepage = () => {
                   <p>No products selected yet.</p>
                   <button
                     onClick={() => setActiveTab('catalog')}
-                    style={{
-                      backgroundColor: '#d97706',
-                      color: '#fff',
-                      border: 'none',
-                      padding: '10px 18px',
-                      borderRadius: '5px',
-                      fontWeight: '700',
-                      cursor: 'pointer'
-                    }}
+                    style={{ backgroundColor: '#d97706', color: '#fff', border: 'none', padding: '10px 18px', borderRadius: '5px', fontWeight: '700', cursor: 'pointer' }}
                   >
                     Browse Products
                   </button>
@@ -1823,32 +1356,14 @@ const Homepage = () => {
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <button
                           onClick={() => updateInquiryQty(item.id, -1)}
-                          style={{
-                            width: '28px',
-                            height: '28px',
-                            borderRadius: '4px',
-                            border: '1px solid #cbd5e1',
-                            backgroundColor: '#fff',
-                            cursor: 'pointer',
-                            fontWeight: 'bold'
-                          }}
+                          style={{ width: '28px', height: '28px', borderRadius: '4px', border: '1px solid #cbd5e1', backgroundColor: '#fff', cursor: 'pointer', fontWeight: 'bold' }}
                         >
                           -
                         </button>
-                        <span style={{ fontWeight: '700', minWidth: '20px', textAlign: 'center' }}>
-                          {item.qty}
-                        </span>
+                        <span style={{ fontWeight: '700', minWidth: '20px', textAlign: 'center' }}>{item.qty}</span>
                         <button
                           onClick={() => updateInquiryQty(item.id, 1)}
-                          style={{
-                            width: '28px',
-                            height: '28px',
-                            borderRadius: '4px',
-                            border: '1px solid #cbd5e1',
-                            backgroundColor: '#fff',
-                            cursor: 'pointer',
-                            fontWeight: 'bold'
-                          }}
+                          style={{ width: '28px', height: '28px', borderRadius: '4px', border: '1px solid #cbd5e1', backgroundColor: '#fff', cursor: 'pointer', fontWeight: 'bold' }}
                         >
                           +
                         </button>
@@ -1859,46 +1374,24 @@ const Homepage = () => {
               )}
             </div>
 
-            {/* Instant Email Submission Form */}
-            <div
-              style={{
-                backgroundColor: '#ffffff',
-                padding: '24px',
-                borderRadius: '8px',
-                border: '1px solid #cbd5e1'
-              }}
-            >
-              <h2
-                style={{
-                  marginTop: 0,
-                  borderBottom: '2px solid #0f2942',
-                  paddingBottom: '10px',
-                  color: '#0f2942'
-                }}
-              >
+            <div style={{ backgroundColor: '#ffffff', padding: '24px', borderRadius: '8px', border: '1px solid #cbd5e1' }}>
+              <h2 style={{ marginTop: 0, borderBottom: '2px solid #0f2942', paddingBottom: '10px', color: '#0f2942' }}>
                 ✉️ Send Inquiry to Yaduvanshi Electronics
               </h2>
-              <form
-                onSubmit={handleSendInquiryEmail}
-                style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}
-              >
+              <form onSubmit={handleSendInquiryEmail} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                 <input
                   type="text"
                   required
                   placeholder="Your Full Name *"
                   value={customerForm.customerName}
-                  onChange={(e) =>
-                    setCustomerForm({ ...customerForm, customerName: e.target.value })
-                  }
+                  onChange={(e) => setCustomerForm({ ...customerForm, customerName: e.target.value })}
                   style={{ padding: '10px', borderRadius: '5px', border: '1px solid #cbd5e1' }}
                 />
                 <input
                   type="text"
                   placeholder="Your Company / Firm Name"
                   value={customerForm.companyName}
-                  onChange={(e) =>
-                    setCustomerForm({ ...customerForm, companyName: e.target.value })
-                  }
+                  onChange={(e) => setCustomerForm({ ...customerForm, companyName: e.target.value })}
                   style={{ padding: '10px', borderRadius: '5px', border: '1px solid #cbd5e1' }}
                 />
                 <input
@@ -1906,9 +1399,7 @@ const Homepage = () => {
                   required
                   placeholder="Mobile / WhatsApp Number *"
                   value={customerForm.customerPhone}
-                  onChange={(e) =>
-                    setCustomerForm({ ...customerForm, customerPhone: e.target.value })
-                  }
+                  onChange={(e) => setCustomerForm({ ...customerForm, customerPhone: e.target.value })}
                   style={{ padding: '10px', borderRadius: '5px', border: '1px solid #cbd5e1' }}
                 />
                 <input
@@ -1916,9 +1407,7 @@ const Homepage = () => {
                   required
                   placeholder="Your Email Address *"
                   value={customerForm.customerEmail}
-                  onChange={(e) =>
-                    setCustomerForm({ ...customerForm, customerEmail: e.target.value })
-                  }
+                  onChange={(e) => setCustomerForm({ ...customerForm, customerEmail: e.target.value })}
                   style={{ padding: '10px', borderRadius: '5px', border: '1px solid #cbd5e1' }}
                 />
                 <textarea
@@ -1930,16 +1419,7 @@ const Homepage = () => {
                 />
                 <button
                   type="submit"
-                  style={{
-                    backgroundColor: '#d97706',
-                    color: '#ffffff',
-                    border: 'none',
-                    padding: '13px',
-                    borderRadius: '5px',
-                    fontWeight: '800',
-                    fontSize: '15px',
-                    cursor: 'pointer'
-                  }}
+                  style={{ backgroundColor: '#d97706', color: '#ffffff', border: 'none', padding: '13px', borderRadius: '5px', fontWeight: '800', fontSize: '15px', cursor: 'pointer' }}
                 >
                   Send Inquiry Mail Now →
                 </button>
@@ -1948,11 +1428,9 @@ const Homepage = () => {
           </div>
         )}
 
-        {/* TAB: ADMIN PANEL (Admin.jsx) */}
+        {/* TAB: ADMIN PANEL */}
         {activeTab === 'admin' && isAdminLoggedIn && (
           <Admin
-
-          
             apiBaseUrl={API_BASE_URL}
             products={products}
             setProducts={setProducts}
@@ -1962,17 +1440,24 @@ const Homepage = () => {
             showToast={showToast}
             onBackToCatalog={() => setActiveTab('catalog')}
             onLogout={handleAdminLogout}
-          />)}
-        
+          />
+        )}
+
         {activeTab === 'admin' && !isAdminLoggedIn && (
           <div style={{ backgroundColor: '#fff', padding: '28px', borderRadius: '8px', border: '1px solid #cbd5e1', textAlign: 'center' }}>
             <h3 style={{ marginTop: 0, color: '#0f2942' }}>Admin Login Required</h3>
             <p style={{ color: '#475569' }}>Admin panel kholne ke liye pehle login karo.</p>
-            <button type="button" onClick={() => { setLoginError(''); setShowLoginModal(true); }} style={{ backgroundColor: '#d97706', color: '#fff', border: 'none', padding: '10px 18px', borderRadius: '6px', fontWeight: 700, cursor: 'pointer' }}>
+            <button
+              type="button"
+              onClick={() => {
+                setLoginError('');
+                setShowLoginModal(true);
+              }}
+              style={{ backgroundColor: '#d97706', color: '#fff', border: 'none', padding: '10px 18px', borderRadius: '6px', fontWeight: 700, cursor: 'pointer' }}
+            >
               Open Admin Login
             </button>
-
-         </div> 
+          </div>
         )}
       </main>
 
@@ -1980,86 +1465,36 @@ const Homepage = () => {
       {selectedProductModal && (
         <div
           onClick={() => setSelectedProductModal(null)}
-          style={{
-            position: 'fixed',
-            inset: 0,
-            backgroundColor: 'rgba(15, 23, 42, 0.65)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '16px',
-            zIndex: 4800
-          }}
+          style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(15, 23, 42, 0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px', zIndex: 4800 }}
         >
           <div
             className="ye-modal-card"
             onClick={(e) => e.stopPropagation()}
-            style={{
-              backgroundColor: '#ffffff',
-              borderRadius: '8px',
-              maxWidth: '550px',
-              width: '100%',
-              overflow: 'hidden',
-              boxShadow: '0 20px 40px rgba(0,0,0,0.3)'
-            }}
+            style={{ backgroundColor: '#ffffff', borderRadius: '8px', maxWidth: '550px', width: '100%', overflow: 'hidden', boxShadow: '0 20px 40px rgba(0,0,0,0.3)' }}
           >
-            <img
-              src={selectedProductModal.image}
-              alt={selectedProductModal.name}
-              style={{ width: '100%', height: '240px', objectFit: 'cover' }}
-            />
+            <img src={selectedProductModal.image} alt={selectedProductModal.name} style={{ width: '100%', height: '240px', objectFit: 'cover' }} />
             <div style={{ padding: '20px' }}>
               <div style={{ color: '#d97706', fontWeight: '800', fontSize: '12px' }}>
                 {selectedProductModal.category} | {selectedProductModal.brand}
               </div>
-              <h2 style={{ margin: '6px 0 10px 0', fontSize: '20px', color: '#0f2942' }}>
-                {selectedProductModal.name}
-              </h2>
-              <div
-                style={{
-                  backgroundColor: '#f1f5f9',
-                  padding: '8px 12px',
-                  borderRadius: '4px',
-                  fontSize: '13px',
-                  fontWeight: '600',
-                  marginBottom: '12px'
-                }}
-              >
+              <h2 style={{ margin: '6px 0 10px 0', fontSize: '20px', color: '#0f2942' }}>{selectedProductModal.name}</h2>
+              <div style={{ backgroundColor: '#f1f5f9', padding: '8px 12px', borderRadius: '4px', fontSize: '13px', fontWeight: '600', marginBottom: '12px' }}>
                 {selectedProductModal.specs}
               </div>
-              <p style={{ fontSize: '14px', color: '#475569', lineHeight: '1.5' }}>
-                {selectedProductModal.description}
-              </p>
+              <p style={{ fontSize: '14px', color: '#475569', lineHeight: '1.5' }}>{selectedProductModal.description}</p>
               <div style={{ display: 'flex', gap: '10px', marginTop: '18px' }}>
                 <button
                   onClick={() => {
                     addToInquiry(selectedProductModal);
                     setSelectedProductModal(null);
                   }}
-                  style={{
-                    flex: 1,
-                    backgroundColor: '#d97706',
-                    color: '#fff',
-                    border: 'none',
-                    padding: '11px',
-                    borderRadius: '5px',
-                    fontWeight: '700',
-                    cursor: 'pointer'
-                  }}
+                  style={{ flex: 1, backgroundColor: '#d97706', color: '#fff', border: 'none', padding: '11px', borderRadius: '5px', fontWeight: '700', cursor: 'pointer' }}
                 >
-                  + Add to Inquiryf
+                  + Add to Inquiry
                 </button>
                 <button
                   onClick={() => setSelectedProductModal(null)}
-                  style={{
-                    backgroundColor: '#e2e8f0',
-                    color: '#0f172a',
-                    border: 'none',
-                    padding: '11px 16px',
-                    borderRadius: '5px',
-                    fontWeight: '600',
-                    cursor: 'pointer'
-                  }}
+                  style={{ backgroundColor: '#e2e8f0', color: '#0f172a', border: 'none', padding: '11px 16px', borderRadius: '5px', fontWeight: '600', cursor: 'pointer' }}
                 >
                   Close
                 </button>
@@ -2069,77 +1504,36 @@ const Homepage = () => {
         </div>
       )}
 
+      {/* Login Modal */}
       {showLoginModal && (
         <div
           onClick={() => setShowLoginModal(false)}
-          style={{
-            position: 'fixed',
-            inset: 0,
-            backgroundColor: 'rgba(15, 23, 42, 0.68)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '16px',
-            zIndex: 5000
-          }}
+          style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(15, 23, 42, 0.68)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px', zIndex: 5000 }}
         >
           <div
             className="ye-modal-card"
             onClick={(e) => e.stopPropagation()}
-            style={{
-              width: '100%',
-              maxWidth: '390px',
-              backgroundColor: '#ffffff',
-              borderRadius: '8px',
-              borderTop: '4px solid #d97706',
-              padding: '20px',
-              boxShadow: '0 20px 40px rgba(0, 0, 0, 0.28)'
-            }}
+            style={{ width: '100%', maxWidth: '390px', backgroundColor: '#ffffff', borderRadius: '8px', borderTop: '4px solid #d97706', padding: '20px', boxShadow: '0 20px 40px rgba(0, 0, 0, 0.28)' }}
           >
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                marginBottom: '14px'
-              }}
-            >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
               <strong style={{ fontSize: '15px', color: '#0f2942' }}>Admin dashboard</strong>
               <button
                 type="button"
                 onClick={() => setShowLoginModal(false)}
-                style={{
-                  background: '#f1f5f9',
-                  border: 'none',
-                  borderRadius: '4px',
-                  width: '28px',
-                  height: '28px',
-                  fontWeight: '700',
-                  cursor: 'pointer'
-                }}
+                style={{ background: '#f1f5f9', border: 'none', borderRadius: '4px', width: '28px', height: '28px', fontWeight: '700', cursor: 'pointer' }}
               >
                 ✕
               </button>
             </div>
 
-            <form
-              onSubmit={handleAdminAuthSubmit}
-              style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}
-            >
-              
+            <form onSubmit={handleAdminAuthSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               <input
                 type="text"
                 required
                 placeholder="Admin ID (suraj)"
                 value={adminIdInput}
                 onChange={(e) => setAdminIdInput(e.target.value)}
-                style={{
-                  width: '100%',
-                  padding: '10px 12px',
-                  borderRadius: '5px',
-                  border: '1px solid #cbd5e1',
-                  fontSize: '14px'
-                }}
+                style={{ width: '100%', padding: '10px 12px', borderRadius: '5px', border: '1px solid #cbd5e1', fontSize: '14px' }}
               />
 
               <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
@@ -2150,56 +1544,22 @@ const Homepage = () => {
                   autoComplete="new-password"
                   value={adminPasswordInput}
                   onChange={(e) => setAdminPasswordInput(e.target.value)}
-                  style={{
-                    width: '100%',
-                    padding: '10px 40px 10px 12px',
-                    borderRadius: '5px',
-                    border: '1px solid #05080b',
-                    fontSize: '14px'
-                  }}
+                  style={{ width: '100%', padding: '10px 40px 10px 12px', borderRadius: '5px', border: '1px solid #05080b', fontSize: '14px' }}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  style={{
-                    position: 'absolute',
-                    right: '8px',
-                    background: 'transparent',
-                    border: 'none',
-                    cursor: 'pointer',
-                    fontSize: '16px',
-                    padding: '4px 6px',
-                    color: '#0f2942',
-                    lineHeight: 1
-                  }}
+                  style={{ position: 'absolute', right: '8px', background: 'transparent', border: 'none', cursor: 'pointer', fontSize: '16px', padding: '4px 6px', color: '#0f2942', lineHeight: 1 }}
                 >
-                  {showPassword ? (
-                    <i className="fa-solid fa-eye"></i>
-                  ) : (
-                    <i className="fa-solid fa-eye-slash"></i>
-                  )}
+                  {showPassword ? <i className="fa-solid fa-eye"></i> : <i className="fa-solid fa-eye-slash"></i>}
                 </button>
               </div>
 
-              {loginError && (
-                <div style={{ color: '#dc2626', fontSize: '12.5px', fontWeight: '700' }}>
-                  {loginError}
-                </div>
-              )}
+              {loginError && <div style={{ color: '#dc2626', fontSize: '12.5px', fontWeight: '700' }}>{loginError}</div>}
               <button
                 type="submit"
-                style={{
-                  width: '100%',
-                  backgroundColor: '#d97706',
-                  color: '#ffffff',
-                  border: 'none',
-                  padding: '11px',
-                  borderRadius: '5px',
-                  fontWeight: '800',
-                  fontSize: '14px',
-                  cursor: 'pointer'
-                }}
+                style={{ width: '100%', backgroundColor: '#d97706', color: '#ffffff', border: 'none', padding: '11px', borderRadius: '5px', fontWeight: '800', fontSize: '14px', cursor: 'pointer' }}
               >
                 Login to admin dashboard
               </button>
@@ -2207,16 +1567,15 @@ const Homepage = () => {
           </div>
         </div>
       )}
-      
 
-      {/* Footer */}
-      {/* Mobile Fixed Bottom Nav */}
+      {/* Mobile Fixed Bottom Nav (Edge-to-Edge Solid Black) */}
       <nav className="mobile-only ye-mobile-bottom-nav" aria-label="Mobile Navigation">
         <button
           type="button"
           className={`ye-mobile-bottom-btn ${activeTab === 'catalog' && selectedCategory === 'All' ? 'active' : ''}`}
           onClick={() => {
             setSelectedCategory('All');
+            setSelectedProductPage(null);
             setActiveTab('catalog');
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
@@ -2229,6 +1588,7 @@ const Homepage = () => {
           type="button"
           className={`ye-mobile-bottom-btn ${activeTab === 'catalog' ? 'active' : ''}`}
           onClick={() => {
+            setSelectedProductPage(null);
             setActiveTab('catalog');
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
@@ -2246,51 +1606,23 @@ const Homepage = () => {
           }}
         >
           <span>✉️</span>
-          <span>Inquiry ({totalInquiryQty})</span>
+          <span>Inquiry</span>
         </button>
 
-        <a
-          href={`tel:${companyInfo.phone}`}
-          className="ye-mobile-bottom-btn"
-        >
+        <a href={`tel:${companyInfo.phone}`} className="ye-mobile-bottom-btn">
           <span>📞</span>
           <span>Contact</span>
         </a>
       </nav>
-            <footer
-        className="ye-mobile-footer"
-        style={{
 
-          backgroundColor: '#0f2942',
-          color: '#e2e8f0',
-          padding: '24px 0',
-          borderTop: '1px solid #d97706',
-          fontSize: '13px'
-        }}
-      >
-        <div
-          className="responsive-container"
-          style={{
-            display: 'flex',
-            justifyContent: 'center',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: '14px'
-          }}
-        >
+      {/* Footer */}
+      <footer className="ye-mobile-footer" style={{ backgroundColor: '#0f2942', color: '#e2e8f0', padding: '24px 0', borderTop: '1px solid #d97706', fontSize: '13px' }}>
+        <div className="responsive-container" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', gap: '14px' }}>
           <div style={{ textAlign: 'center' }}>
             <strong className="ye-footer-text" style={{ color: '#ffffff', fontSize: '15px' }}>
               ©️ 2026 All Rights Reserved || YADUVANSHI ELECTRONICS
             </strong>
-            <div
-              className="ye-footer-sub"
-              style={{
-                textAlign: 'center',
-                color: '#94a3b8',
-                fontSize: '13px',
-                marginTop: '4px'
-              }}
-            >
+            <div className="ye-footer-sub" style={{ textAlign: 'center', color: '#94a3b8', fontSize: '13px', marginTop: '4px' }}>
               {companyInfo.tagline}
             </div>
           </div>
@@ -2301,31 +1633,3 @@ const Homepage = () => {
 };
 
 export default Homepage;
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
