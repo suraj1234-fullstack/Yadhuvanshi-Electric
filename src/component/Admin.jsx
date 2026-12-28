@@ -359,7 +359,7 @@ const Admin = ({
 
         /* Cards & Forms */
         .ye-admin-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
-        .ye-pm-card { background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%); border: 1px solid #cbd5e1; border-top: 3px solid #0f172a; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04); }
+        .ye-pm-card { background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%); border: 1px solid #cbd5e1;  border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04); }
         .ye-admin-top-bar { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
         .ye-pm-title-wrap { display: flex; align-items: center; gap: 8px; padding-bottom: 2px; }
         .ye-pm-dot { width: 8px; height: 8px; border-radius: 999px; background: #0f172a; flex-shrink: 0; }
@@ -395,7 +395,7 @@ const Admin = ({
         .ye-btn-call { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; padding: 5px 10px; border-radius: 6px; font-size: 11.5px; font-weight: 700; text-decoration: none; white-space: nowrap; }
 
         /* Left-aligned Pagination Bar */
-        .ye-pagination-bar { display: flex; align-items: center; justify-content: flex-start; gap: 6px; flex-wrap: wrap; padding-top: 6px; }
+        .ye-pagination-bar { display: flex; align-items: center; justify-content: flex-start; gap: 6px; flex-wrap: wrap; padding-top: 26px; }
         .ye-page-btn { background: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; padding: 5px 10px; border-radius: 7px; font-size: 12px; font-weight: 700; cursor: pointer; min-width: 32px; }
         .ye-page-btn:hover:not(:disabled) { background: #f1f5f9; border-color: #94a3b8; }
         .ye-page-btn.active { background: #0f172a; color: #ffffff; border-color: #0f172a; }
@@ -460,7 +460,7 @@ const Admin = ({
           <div className="ye-pm-card">
             <div className="ye-admin-top-bar">
               <div className="ye-pm-title-wrap">
-                <span className="ye-pm-dot" aria-hidden="true" />
+                
                 <strong className="ye-pm-title">
                   {editingId ? 'Edit Product (Photo / Specs / Status)' : 'Product Management'}
                 </strong>
@@ -489,19 +489,10 @@ const Admin = ({
 
                 <div className="ye-admin-two-col">
                   <input className="ye-admin-input" placeholder="Price (e.g. ₹8,500 / Unit)" value={price} onChange={(e) => setPrice(e.target.value)} style={{ fontWeight: 700 }} />
-                  <select className="ye-admin-input" value={status} onChange={(e) => setStatus(e.target.value)}>
-                    <option value="live">Live (Active)</option>
-                    <option value="in_stock">In Stock</option>
-                    <option value="made_to_order">Made to Order</option>
-                    <option value="draft">Draft / Pending</option>
-                    <option value="out_of_stock">Out of Stock</option>
-                  </select>
+                  
                 </div>
 
-                <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
-                  <input type="checkbox" checked={featured} onChange={(e) => setFeatured(e.target.checked)} />
-                  Featured SKU
-                </label>
+                
 
                 <div>
                   <div style={{ fontWeight: 600, fontSize: 12.5, marginBottom: 6, color: '#475569' }}>Dynamic Specs</div>
@@ -619,9 +610,7 @@ const Admin = ({
                 >
                   Next →
                 </button>
-                <span className="ye-page-info">
-                  Page {safePage} / {totalPages} ({PAGE_SIZE}/page)
-                </span>
+                
               </div>
             )}
           </div>

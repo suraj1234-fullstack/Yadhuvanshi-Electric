@@ -727,7 +727,7 @@ const Homepage = () => {
                   style={{ fontSize: '24px', fontWeight: '500', letterSpacing: '0.6px', color: '#0f2942', lineHeight: '1.05' }}
                 >
                   {companyInfo.name}
-                  <span style={{ fontSize: 'clamp(13px, 1.4vw, 10px)', lineHeight: 1, verticalAlign: 'super', marginLeft: '2px', fontWeight: 500 }}>®️</span>
+                  <span style={{ fontSize: 'clamp(6px, 0.75vw, 10px)', lineHeight: 1, verticalAlign: 'super', marginLeft: '2px', fontWeight: 300 }}>®️</span>
                 </div>
                 <div
                   className="mobile-brand-sub"
