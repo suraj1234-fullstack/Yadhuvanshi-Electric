@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Admin from './Admin';
 import yelogo from '../assets/logo.jpeg';
 import Product from './products';
@@ -17,6 +17,14 @@ const BANNER_SLIDES = [
   { title: 'Digital Meters', img: 'https://images.unsplash.com/photo-1581092795360-fd1ca04f0952?auto=format&fit=crop&w=900&q=80' },
   { title: 'Engine Control Modules', img: 'https://images.unsplash.com/photo-1581093458791-9d42e3c7e117?auto=format&fit=crop&w=900&q=80' },
   { title: 'Spare Parts & Wiring', img: 'https://images.unsplash.com/photo-1581093588401-fbb62a02f120?auto=format&fit=crop&w=900&q=80' }
+];
+
+const SEARCH_ROTATING_ITEMS = [
+  'AVR',
+  'Battery Chargers',
+  'Panel',
+  'Relay',
+  'AMF Controller'
 ];
 
 const normalizeProduct = (p) => ({
@@ -67,6 +75,7 @@ const Homepage = () => {
 
   const [inquiryList, setInquiryList] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
+  const [searchTick, setSearchTick] = useState(0);
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [activeTab, setActiveTab] = useState('catalog'); // 'catalog' | 'inquiry' | 'admin'
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -75,6 +84,13 @@ const Homepage = () => {
 
   const [toastMessage, setToastMessage] = useState('');
   const [showSplash, setShowSplash] = useState(true);
+  const [splashExiting, setSplashExiting] = useState(false);
+
+  // Homepage-only Dark/Light mode + circular ripple spread
+  const [darkMode, setDarkMode] = useState(false);
+  const [themeRipple, setThemeRipple] = useState(null);
+  const rippleTimerRef = useRef(null);
+  const loginTimerRef = useRef(null);
 
   const fetchProducts = async () => {
     setLoadingProducts(true);
@@ -99,9 +115,49 @@ const Homepage = () => {
   }, []);
 
   useEffect(() => {
-    const timer = setTimeout(() => setShowSplash(false), 1800);
-    return () => clearTimeout(timer);
+    const ticker = setInterval(() => {
+      setSearchTick((prev) => (prev + 1) % SEARCH_ROTATING_ITEMS.length);
+    }, 2100);
+    return () => clearInterval(ticker);
   }, []);
+
+  useEffect(() => {
+    const exitTimer = setTimeout(() => setSplashExiting(true), 1550);
+    const hideTimer = setTimeout(() => setShowSplash(false), 2050);
+    return () => {
+      clearTimeout(exitTimer);
+      clearTimeout(hideTimer);
+    };
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (rippleTimerRef.current) clearTimeout(rippleTimerRef.current);
+      if (loginTimerRef.current) clearTimeout(loginTimerRef.current);
+    };
+  }, []);
+
+  const handleToggleDarkMode = (e) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const nextDark = !darkMode;
+
+    if (rippleTimerRef.current) clearTimeout(rippleTimerRef.current);
+    setThemeRipple({
+      x,
+      y,
+      color: nextDark ? '#0b1120' : '#f1f5f9',
+      key: Date.now()
+    });
+
+    setDarkMode(nextDark);
+    showToast(nextDark ? 'Dark mode enabled' : 'Light mode enabled');
+
+    rippleTimerRef.current = setTimeout(() => {
+      setThemeRipple(null);
+    }, 850);
+  };
 
   // Search handler that ALSO works when inside product.jsx
   const handleSearchChange = (value) => {
@@ -118,6 +174,9 @@ const Homepage = () => {
   const [adminIdInput, setAdminIdInput] = useState('');
   const [adminPasswordInput, setAdminPasswordInput] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [passwordDropping, setPasswordDropping] = useState(false);
+  const [fallingDots, setFallingDots] = useState([]);
+  const [loginStatus, setLoginStatus] = useState('idle'); // 'idle' | 'loading' | 'success'
 
   const [isAdminLoggedIn, setIsAdminLoggedIn] = useState(() => {
     return sessionStorage.getItem('ye_admin_auth') === 'true';
@@ -125,24 +184,53 @@ const Homepage = () => {
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [loginError, setLoginError] = useState('');
 
+  const triggerPasswordDotsFall = (passVal) => {
+    const count = Math.min(Math.max(passVal.length || 6, 5), 11);
+    const dots = Array.from({ length: count }, (_, i) => ({
+      id: `${Date.now()}-${i}`,
+      leftPct: 10 + i * (76 / Math.max(count - 1, 1)),
+      delayMs: i * 50,
+      driftX: (i - count / 2) * 5
+    }));
+    setFallingDots(dots);
+    setPasswordDropping(false);
+    requestAnimationFrame(() => {
+      setPasswordDropping(true);
+    });
+  };
+
   const handleAdminAuthSubmit = (e) => {
     e.preventDefault();
+    if (loginStatus !== 'idle') return;
+
     const isIdCorrect = adminIdInput.trim().toLowerCase() === 'suraj';
-    const isPassCorrect = adminPasswordInput.trim().length > 0;
+    const isPassCorrect = adminPasswordInput.trim().length >= 6;
 
     if (isIdCorrect && isPassCorrect) {
       setLoginError('');
-      setShowLoginModal(false);
-      setAdminMenuOpen(false);
-      setIsAdminLoggedIn(true);
-      sessionStorage.setItem('ye_admin_auth', 'true');
-      setActiveTab('admin');
-      setAdminIdInput('');
-      setAdminPasswordInput('');
-      setShowPassword(false);
-      showToast('Welcome Suraj! Opening Admin Panel...');
+      setPasswordDropping(false);
+      setFallingDots([]);
+      setLoginStatus('loading');
+
+      if (loginTimerRef.current) clearTimeout(loginTimerRef.current);
+      loginTimerRef.current = setTimeout(() => {
+        setLoginStatus('success');
+        loginTimerRef.current = setTimeout(() => {
+          setShowLoginModal(false);
+          setAdminMenuOpen(false);
+          setIsAdminLoggedIn(true);
+          sessionStorage.setItem('ye_admin_auth', 'true');
+          setActiveTab('admin');
+          setAdminIdInput('');
+          setAdminPasswordInput('');
+          setShowPassword(false);
+          setLoginStatus('idle');
+          showToast('Welcome Suraj! Opening Admin Panel...');
+        }, 650);
+      }, 650);
     } else {
-      setLoginError('Admin ID में "suraj" और कोई भी Password डालें।');
+      triggerPasswordDotsFall(adminPasswordInput);
+      setLoginError(!isIdCorrect ? 'Admin ID: suraj' : '');
     }
   };
 
@@ -277,40 +365,67 @@ const Homepage = () => {
 
   return (
     <div
+      className={darkMode ? 'ye-home-dark' : 'ye-home-light'}
       style={{
         fontFamily: "'Plus Jakarta Sans', 'DM Sans', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
-        backgroundColor: '#f1f5f9',
-        color: '#0f172a',
+        backgroundColor: darkMode ? '#0b1120' : '#f1f5f9',
+        color: darkMode ? '#f8fafc' : '#0f172a',
         minHeight: '100vh',
         display: 'flex',
         flexDirection: 'column',
         margin: 0,
-        padding: 0
+        padding: 0,
+        position: 'relative',
+        overflowX: 'clip',
+        transition: 'background-color 0.45s ease, color 0.45s ease'
       }}
     >
-      {/* Simple White Splash Intro */}
+      {/* Circular Ripple Spread Overlay for Dark/Light Mode */}
+      {themeRipple && (
+        <div
+          key={themeRipple.key}
+          aria-hidden="true"
+          className="ye-theme-ripple"
+          style={{
+            '--ripple-x': `${themeRipple.x}px`,
+            '--ripple-y': `${themeRipple.y}px`,
+            backgroundColor: themeRipple.color
+          }}
+        />
+      )}
+
+      {/* Intro Splash Screen (Matches Reference 1, No Logo, Zoom/Fade Reveals Homepage Behind) */}
       {showSplash && (
         <div
-          onClick={() => setShowSplash(false)}
-          style={{
-            position: 'fixed',
-            inset: 0,
-            backgroundColor: '#ffffff',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 99999,
-            padding: '20px'
+          onClick={() => {
+            setSplashExiting(true);
+            setTimeout(() => setShowSplash(false), 420);
           }}
+          className={`ye-splash-screen ${splashExiting ? 'is-exiting' : ''}`}
+          role="dialog"
+          aria-label="Yaduvanshi Electronics Intro"
         >
-          <div className="ye-splash-simple-text">
-            YADUVANSHI ELECTRONICS
+          <div className="ye-splash-top-label">POWER CONTROLS</div>
+
+          <div className="ye-splash-center">
+            <div className="ye-splash-brand">Yaduvanshi</div>
+            <div className="ye-splash-subbrand">ELECTRONICS</div>
+            <div className="ye-splash-divider" />
+            <div className="ye-splash-tagline">
+              Complete Solutions for Diesel
+              <br />
+              Generator Controllers
+            </div>
+          </div>
+
+          <div className="ye-splash-bar-wrap">
+            <div className="ye-splash-bar-fill" />
           </div>
         </div>
       )}
 
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap');
 
         input::-ms-reveal, input::-ms-clear { display: none !important; }
         input::-webkit-contacts-auto-fill-button, input::-webkit-credentials-auto-fill-button { display: none !important; }
@@ -318,84 +433,463 @@ const Homepage = () => {
         * { box-sizing: border-box; }
         body { margin: 0; padding: 0; }
 
-        @keyframes yeSimpleRise {
-          0% { transform: translateY(20px); opacity: 0; }
-          100% { transform: translateY(0); opacity: 1; }
-        }
-        .ye-splash-simple-text {
-          font-family: 'Plus Jakarta Sans', 'DM Sans', system-ui, sans-serif;
-          font-size: clamp(22px, 5.5vw, 38px);
-          font-weight: 800;
-          letter-spacing: 0.04em;
-          color: #0f172a;
-          text-align: center;
-          animation: yeSimpleRise 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        /* Google Fonts across Homepage controls & inputs */
+        .ye-home-light input,
+        .ye-home-dark input,
+        .ye-home-light textarea,
+        .ye-home-dark textarea,
+        .ye-home-light button,
+        .ye-home-dark button {
+          font-family: 'Plus Jakarta Sans', 'DM Sans', sans-serif;
         }
 
-        /* Auto-scrolling Banner Marquee */
+        /* Circular Ripple Spread Animation */
+        @keyframes yeCircleSpread {
+          0% {
+            clip-path: circle(0px at var(--ripple-x) var(--ripple-y));
+            opacity: 0.92;
+          }
+          100% {
+            clip-path: circle(165vmax at var(--ripple-x) var(--ripple-y));
+            opacity: 0;
+          }
+        }
+        .ye-theme-ripple {
+          position: fixed;
+          inset: 0;
+          pointer-events: none;
+          z-index: 9500;
+          animation: yeCircleSpread 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* Homepage-only Dark Mode Overrides */
+        .ye-home-dark .ye-header-main {
+          background-color: #0f172a !important;
+          border-bottom-color: #1e293b !important;
+        }
+        .ye-home-dark .ye-brand-title-text {
+          color: #f8fafc !important;
+        }
+        .ye-home-dark .ye-brand-tagline-text {
+          color: #94a3b8 !important;
+        }
+        .ye-home-dark .ye-search-box {
+          background-color: #1e293b !important;
+          color: #f8fafc !important;
+          border-color: #334155 !important;
+        }
+        .ye-home-dark .ye-search-input {
+          color: #f8fafc !important;
+        }
+        .ye-home-dark .ye-search-fixed,
+        .ye-home-dark .ye-search-roll-item {
+          color: #94a3b8 !important;
+        }
+        .ye-home-dark .ye-desktop-nav {
+          border-top-color: #1e293b !important;
+        }
+        .ye-home-dark .ye-desktop-nav-btn {
+          color: #e2e8f0 !important;
+        }
+        .ye-home-dark .ye-banner-viewport,
+        .ye-home-dark .ye-surface-card,
+        .ye-home-dark .ye-product-card {
+          background-color: #111827 !important;
+          border-color: #1f2937 !important;
+          color: #f8fafc !important;
+        }
+        .ye-home-dark .ye-product-img-wrap,
+        .ye-home-dark .ye-inquiry-row {
+          background-color: #1e293b !important;
+          border-color: #334155 !important;
+        }
+        .ye-home-dark .ye-category-heading {
+          color: #f8fafc !important;
+          border-bottom-color: #d97706 !important;
+        }
+        .ye-home-dark .ye-cat-pill {
+          background-color: #1e293b !important;
+          color: #e2e8f0 !important;
+          border-color: #334155 !important;
+        }
+        .ye-home-dark .ye-cat-pill.is-active {
+          background-color: #d97706 !important;
+          color: #ffffff !important;
+          border-color: #d97706 !important;
+        }
+        .ye-home-dark .ye-muted-text {
+          color: #94a3b8 !important;
+        }
+        .ye-home-dark .ye-product-title {
+          color: #f8fafc !important;
+        }
+        .ye-home-dark .ye-skeleton-block {
+          background: linear-gradient(90deg, #1e293b 25%, #334155 50%, #1e293b 75%) !important;
+          background-size: 200% 100% !important;
+        }
+
+        /* Animated Search Bar (Fixed "Search" & "and more", Vertical Rolling Middle Item) */
+        .ye-search-box {
+          position: relative;
+          width: 100%;
+          height: 38px;
+          border-radius: 8px;
+          border: 1px solid #cbd5e1;
+          background-color: #f8fafc;
+          display: flex;
+          align-items: center;
+          overflow: hidden;
+        }
+        .ye-search-input {
+          position: relative;
+          z-index: 2;
+          width: 100%;
+          height: 100%;
+          border: none;
+          outline: none;
+          background: transparent;
+          padding: 0 12px;
+          font-size: 13.5px;
+          color: #0f172a;
+        }
+        .ye-search-overlay {
+          position: absolute;
+          left: 12px;
+          right: 10px;
+          top: 0;
+          bottom: 0;
+          z-index: 1;
+          pointer-events: none;
+          display: flex;
+          align-items: center;
+          gap: 5px;
+          font-size: 13px;
+          white-space: nowrap;
+          overflow: hidden;
+        }
+        .ye-search-fixed {
+          color: #64748b;
+          flex-shrink: 0;
+        }
+        .ye-search-roll-window {
+          position: relative;
+          height: 20px;
+          min-width: 112px;
+          overflow: hidden;
+          display: inline-flex;
+          align-items: center;
+        }
+        @keyframes yeSearchRollUp {
+          0% {
+            opacity: 0;
+            transform: translateY(100%);
+          }
+          18% {
+            opacity: 1;
+            transform: translateY(0%);
+          }
+          82% {
+            opacity: 1;
+            transform: translateY(0%);
+          }
+          100% {
+            opacity: 0;
+            transform: translateY(-100%);
+          }
+        }
+        .ye-search-roll-item {
+          position: absolute;
+          left: 0;
+          color: #475569;
+          font-weight: 600;
+          white-space: nowrap;
+          animation: yeSearchRollUp 2.1s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+
+        /* Splash Screen (No Logo) */
+        .ye-splash-screen {
+          position: fixed;
+          inset: 0;
+          background-color: #f8f8f7;
+          z-index: 99999;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: space-between;
+          padding: 44px 24px 34px;
+          cursor: pointer;
+          transition: opacity 0.45s ease, transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .ye-splash-screen.is-exiting {
+          opacity: 0;
+          transform: scale(1.08);
+          pointer-events: none;
+        }
+        .ye-splash-top-label {
+          font-family: 'DM Sans', sans-serif;
+          font-size: 12px;
+          font-weight: 500;
+          letter-spacing: 0.34em;
+          color: #7c8591;
+          text-transform: uppercase;
+          animation: yeSplashRise 0.6s ease-out both;
+        }
+        .ye-splash-center {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          text-align: center;
+        }
+        .ye-splash-brand {
+          font-family: 'Playfair Display', Georgia, serif;
+          font-size: clamp(42px, 11vw, 58px);
+          font-weight: 800;
+          color: #0b1b33;
+          line-height: 1.08;
+          animation: yeSplashRise 0.72s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+        }
+        .ye-splash-subbrand {
+          font-family: 'DM Sans', sans-serif;
+          font-size: clamp(13px, 3.6vw, 17px);
+          font-weight: 500;
+          letter-spacing: 0.38em;
+          color: #cf8a2e;
+          margin-top: 8px;
+          animation: yeSplashRise 0.72s cubic-bezier(0.22, 1, 0.36, 1) 0.16s both;
+        }
+        .ye-splash-divider {
+          width: 44px;
+          height: 1px;
+          background-color: #d6d9df;
+          margin: 22px 0;
+          animation: yeSplashRise 0.72s ease-out 0.22s both;
+        }
+        .ye-splash-tagline {
+          font-family: 'DM Sans', sans-serif;
+          font-size: clamp(14px, 3.8vw, 17px);
+          color: #5b6573;
+          line-height: 1.55;
+          max-width: 320px;
+          animation: yeSplashRise 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.28s both;
+        }
+        .ye-splash-bar-wrap {
+          width: min(170px, 46vw);
+          height: 3px;
+          background-color: #e2e5ea;
+          border-radius: 999px;
+          overflow: hidden;
+        }
+        .ye-splash-bar-fill {
+          width: 100%;
+          height: 100%;
+          background-color: #0b1b33;
+          transform-origin: left center;
+          animation: yeSplashBar 1.6s linear forwards;
+        }
+        @keyframes yeSplashRise {
+          0% { opacity: 0; transform: translateY(18px) scale(0.96); }
+          100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        @keyframes yeSplashBar {
+          0% { transform: scaleX(0); }
+          100% { transform: scaleX(1); }
+        }
+
+        /* Skeleton Shimmer */
+        @keyframes yeSkeletonShimmer {
+          0% { background-position: 200% 0; }
+          100% { background-position: -200% 0; }
+        }
+        .ye-skeleton-block {
+          background: linear-gradient(90deg, #e2e8f0 25%, #f8fafc 50%, #e2e8f0 75%);
+          background-size: 200% 100%;
+          animation: yeSkeletonShimmer 1.35s ease-in-out infinite;
+          border-radius: 6px;
+        }
+
+        /* Admin Password Blink + Falling Red Dots (No Floor Line) */
+        .ye-falling-dots-layer {
+          position: relative;
+          height: 44px;
+          overflow: visible;
+          pointer-events: none;
+        }
+        @keyframes yeRedDotBlinkDrop {
+          0% {
+            opacity: 1;
+            transform: translateY(0) translateX(0) scale(1.1);
+          }
+          22% {
+            opacity: 0.25;
+            transform: translateY(4px) translateX(0) scale(0.95);
+          }
+          42% {
+            opacity: 1;
+            transform: translateY(8px) translateX(0) scale(1.05);
+          }
+          100% {
+            opacity: 0;
+            transform: translateY(44px) translateX(var(--dot-drift, 0px)) scale(0.5);
+          }
+        }
+        .ye-falling-dot {
+          position: absolute;
+          top: 2px;
+          width: 7px;
+          height: 7px;
+          border-radius: 50%;
+          background-color: #ef4444;
+          box-shadow: 0 0 6px rgba(239, 68, 68, 0.7);
+          animation: yeRedDotBlinkDrop 0.85s cubic-bezier(0.4, 0, 0.85, 0.6) forwards;
+        }
+
+        /* Login Button Round Spinner -> Tick */
+        @keyframes yeLoginSpin {
+          0% { transform: rotate(0deg); }
+          100% { transform: rotate(360deg); }
+        }
+        .ye-login-spinner {
+          width: 18px;
+          height: 18px;
+          border: 2.5px solid rgba(8, 47, 73, 0.25);
+          border-top-color: #082f49;
+          border-radius: 50%;
+          animation: yeLoginSpin 0.65s linear infinite;
+          display: inline-block;
+        }
+        .ye-login-btn {
+          width: 100%;
+          height: 42px;
+          background-color: #38bdf8;
+          color: #082f49;
+          border: none;
+          border-radius: 6px;
+          font-weight: 800;
+          font-size: 14px;
+          cursor: pointer;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          transition: width 0.3s ease, border-radius 0.3s ease, background-color 0.3s ease, transform 0.25s ease;
+        }
+        .ye-login-btn.is-loading {
+          width: 42px;
+          border-radius: 999px;
+          padding: 0;
+          align-self: center;
+        }
+        .ye-login-btn.is-success {
+          width: 42px;
+          border-radius: 999px;
+          padding: 0;
+          align-self: center;
+          background-color: #22c55e;
+          color: #ffffff;
+          transform: scale(1.06);
+        }
+
+        /* Auto-scrolling Full-Width Square Banner Marquee */
         @keyframes yeBannerScroll {
           0% { transform: translateX(0); }
           100% { transform: translateX(-50%); }
         }
         .ye-banner-viewport {
-          width: 100%;
+          width: 100vw;
+          margin-left: calc(50% - 50vw);
+          margin-right: calc(50% - 50vw);
           overflow: hidden;
           margin-bottom: 16px;
-          border-radius: 10px;
-          border: 1px solid #e2e8f0;
-          background: #ffffff;
+          border-radius: 0;
+          border-top: 1px solid #e2e8f0;
+          border-bottom: 1px solid #e2e8f0;
+          background: #0f172a;
         }
         .ye-banner-track {
           display: flex;
-          gap: 10px;
+          gap: 0;
           width: max-content;
-          padding: 8px;
-          animation: yeBannerScroll 36s linear infinite;
+          padding: 0;
+          animation: yeBannerScroll 38s linear infinite;
         }
         .ye-banner-track:hover {
           animation-play-state: paused;
         }
         .ye-banner-slide {
           position: relative;
-          width: 240px;
-          height: 112px;
-          border-radius: 8px;
+          width: 310px;
+          height: 156px;
+          border-radius: 0;
           overflow: hidden;
           flex-shrink: 0;
           background: #0f172a;
+          border-right: 1px solid rgba(255, 255, 255, 0.08);
         }
         .ye-banner-slide img {
           width: 100%;
           height: 100%;
           object-fit: cover;
-          opacity: 0.82;
+          opacity: 0.86;
         }
         .ye-banner-caption {
           position: absolute;
-          left: 8px;
-          bottom: 8px;
-          background: rgba(15, 23, 42, 0.78);
+          left: 10px;
+          bottom: 10px;
+          background: rgba(15, 23, 42, 0.82);
           color: #ffffff;
-          font-size: 11px;
+          font-size: 11.5px;
           font-weight: 700;
-          padding: 3px 8px;
-          border-radius: 4px;
+          padding: 4px 9px;
+          border-radius: 0;
         }
 
-        /* Two Bold Lines Menu Icon */
+        /* Two Bold Lines Menu Icon (Aligned with Menu Label) */
         .ye-two-line-icon {
           display: inline-flex;
           flex-direction: column;
           justify-content: center;
+          align-items: center;
           gap: 4.5px;
           width: 18px;
+          height: 14px;
+          flex-shrink: 0;
         }
         .ye-two-line-icon span {
           display: block;
           width: 100%;
           height: 2.5px;
           border-radius: 2px;
+          background-color: #0f2942;
+        }
+
+        /* Footer Dark/Light Round Toggle */
+        .ye-footer-theme-wrap {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+        }
+        .ye-footer-round-toggle {
+          width: 28px;
+          height: 28px;
+          border-radius: 50%;
+          border: 1.5px solid #d97706;
+          background-color: #f8fafc;
+          color: #0f2942;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          font-size: 13px;
+          line-height: 1;
+          padding: 0;
+          transition: transform 0.22s ease, background-color 0.25s ease, color 0.25s ease;
+        }
+        .ye-footer-round-toggle:hover {
+          transform: scale(1.1);
+        }
+        .ye-footer-round-toggle.is-dark {
           background-color: #0f172a;
+          color: #fbbf24;
+          border-color: #fbbf24;
         }
 
         @keyframes yeNavSlideIn {
@@ -494,8 +988,8 @@ const Homepage = () => {
           .mobile-only { display: flex !important; }
 
           .ye-banner-slide {
-            width: 190px;
-            height: 92px;
+            width: 245px;
+            height: 136px;
           }
 
           @keyframes yeHeaderLogoDrop {
@@ -592,7 +1086,11 @@ const Homepage = () => {
             color: #0f2942 !important;
             border: 1px solid #cbd5e1 !important;
             border-radius: 999px !important;
-            padding: 7px 14px !important;
+            height: 34px !important;
+            padding: 0 13px !important;
+            line-height: 1 !important;
+            align-items: center !important;
+            justify-content: center !important;
             box-shadow: 0 2px 8px rgba(15, 41, 66, 0.08);
           }
           .ye-mobile-footer {
@@ -699,6 +1197,7 @@ const Homepage = () => {
 
       {/* Main Sticky Header */}
       <header
+        className="ye-header-main"
         style={{
           backgroundColor: '#ffffff',
           borderBottom: '1px solid #cbd5e1',
@@ -723,11 +1222,11 @@ const Homepage = () => {
               </div>
               <div className="ye-brand-text-anim">
                 <div
-                  className="mobile-brand-title"
+                  className="mobile-brand-title ye-brand-title-text"
                   style={{ fontSize: '24px', fontWeight: '500', letterSpacing: '0.6px', color: '#0f2942', lineHeight: '1.05' }}
                 >
                   {companyInfo.name}
-                  <span style={{ fontSize: 'clamp(6px, 0.75vw, 10px)', lineHeight: 1, verticalAlign: 'super', marginLeft: '2px', fontWeight: 300 }}>®️</span>
+                  <span style={{ fontSize: 'clamp(7px, 0.7vw, 9px)', lineHeight: 1, verticalAlign: 'super', marginLeft: '2px', fontWeight: 400 }}>®</span>
                 </div>
                 <div
                   className="mobile-brand-sub"
@@ -736,7 +1235,7 @@ const Homepage = () => {
                   — {companyInfo.subName} —
                 </div>
                 <div
-                  className="desktop-only"
+                  className="desktop-only ye-brand-tagline-text"
                   style={{ fontSize: '9.5px', fontWeight: '700', letterSpacing: '0.5px', color: '#475569', marginTop: '3px', lineHeight: '1.2' }}
                 >
                   {companyInfo.tagline}
@@ -744,23 +1243,28 @@ const Homepage = () => {
               </div>
             </div>
 
-            {/* Desktop Search */}
-            <div className="desktop-only" style={{ flex: '1', maxWidth: '420px' }}>
-              <input
-                type="text"
-                placeholder="🔍︎ Search AVR,Pannel,Relay and more"
-                value={searchQuery}
-                onChange={(e) => handleSearchChange(e.target.value)}
-                style={{
-                  width: '100%',
-                  padding: '9px 14px',
-                  borderRadius: '8px',
-                  border: '1px solid #cbd5e1',
-                  backgroundColor: '#f8fafc',
-                  fontSize: '14px',
-                  outline: 'none'
-                }}
-              />
+            {/* Desktop Search with Rolling Middle Item */}
+            <div className="desktop-only" style={{ flex: '1', maxWidth: '440px' }}>
+              <div className="ye-search-box">
+                <input
+                  type="text"
+                  className="ye-search-input"
+                  aria-label="Search AVR, Battery Chargers, Panel, Relay and more"
+                  value={searchQuery}
+                  onChange={(e) => handleSearchChange(e.target.value)}
+                />
+                {!searchQuery && (
+                  <div className="ye-search-overlay" aria-hidden="true">
+                    <span className="ye-search-fixed"><i class="fa-brands fa-sistrix"></i> Search</span>
+                    <span className="ye-search-roll-window">
+                      <span key={searchTick} className="ye-search-roll-item">
+                        {SEARCH_ROTATING_ITEMS[searchTick]}
+                      </span>
+                    </span>
+                    <span className="ye-search-fixed"></span>
+                  </div>
+                )}
+              </div>
             </div>
 
             {/* Desktop Right Buttons */}
@@ -873,6 +1377,9 @@ const Homepage = () => {
                           setActiveTab('admin');
                         } else {
                           setLoginError('');
+                          setPasswordDropping(false);
+                          setFallingDots([]);
+                          setLoginStatus('idle');
                           setShowLoginModal(true);
                         }
                       }}
@@ -896,7 +1403,7 @@ const Homepage = () => {
               </div>
             </div>
 
-            {/* Mobile Menu Button (2 Bold Lines) */}
+            {/* Mobile Menu Button (2 Bold Lines Aligned with Menu Label) */}
             <div className="mobile-only" style={{ gap: '6px', alignItems: 'center' }}>
               <button
                 type="button"
@@ -909,33 +1416,38 @@ const Homepage = () => {
                   <span />
                   <span />
                 </span>
-                <span>Menu</span>
+                <span style={{ lineHeight: 1, display: 'inline-flex', alignItems: 'center' }}>Menu</span>
               </button>
             </div>
           </div>
 
-          {/* Mobile Search Bar */}
+          {/* Mobile Search Bar with Rolling Middle Item */}
           <div className="mobile-only mobile-search-wrap">
-            <input
-              type="text"
-              placeholder="🔍︎ Search AVR,Pannel,Relay and more"
-              value={searchQuery}
-              onChange={(e) => handleSearchChange(e.target.value)}
-              style={{
-                width: '100%',
-                padding: '9px 12px',
-                borderRadius: '8px',
-                border: '1px solid #cbd5e1',
-                backgroundColor: '#f8fafc',
-                fontSize: '13.5px',
-                outline: 'none'
-              }}
-            />
+            <div className="ye-search-box">
+              <input
+                type="text"
+                className="ye-search-input"
+                aria-label="Search AVR, Battery Chargers, Panel, Relay and more"
+                value={searchQuery}
+                onChange={(e) => handleSearchChange(e.target.value)}
+              />
+              {!searchQuery && (
+                <div className="ye-search-overlay" aria-hidden="true">
+                  <span className="ye-search-fixed"><i class="fa-brands fa-sistrix"></i> Search"</span>
+                  <span className="ye-search-roll-window">
+                    <span key={searchTick} className="ye-search-roll-item">
+                      {SEARCH_ROTATING_ITEMS[searchTick]}
+                    </span>
+                  </span>
+                  <span className="ye-search-fixed"></span>
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Desktop Nav */}
           <nav
-            className="desktop-only ye-nav-entrance"
+            className="desktop-only ye-nav-entrance ye-desktop-nav"
             style={{
               borderTop: '1px solid #e2e8f0',
               padding: '9px 0',
@@ -946,6 +1458,7 @@ const Homepage = () => {
             }}
           >
             <button
+              className="ye-desktop-nav-btn"
               onClick={() => {
                 setSelectedProductPage(null);
                 setActiveTab('catalog');
@@ -961,6 +1474,7 @@ const Homepage = () => {
               Product Catalog ({products.length})
             </button>
             <button
+              className="ye-desktop-nav-btn"
               onClick={() => setActiveTab('inquiry')}
               style={{
                 background: 'none',
@@ -972,7 +1486,7 @@ const Homepage = () => {
             >
               Request Quote / Send Mail
             </button>
-            <a href={`tel:${companyInfo.phone}`} style={{ color: '#0f2942', textDecoration: 'none' }}>
+            <a href={`tel:${companyInfo.phone}`} className="ye-desktop-nav-btn" style={{ color: '#0f2942', textDecoration: 'none' }}>
               Call Technical Support
             </a>
             {isAdminLoggedIn && (
@@ -993,7 +1507,7 @@ const Homepage = () => {
         </div>
       </header>
 
-      {/* Left Slide-Out Navigation Drawer (Mobile) */}
+      {/* Left Slide-Out Navigation Drawer (Mobile - Unchanged White Theme) */}
       {mobileMenuOpen && (
         <div className="mobile-only ye-drawer-backdrop" onClick={() => setMobileMenuOpen(false)}>
           <aside className="ye-left-drawer" onClick={(e) => e.stopPropagation()}>
@@ -1069,6 +1583,9 @@ const Homepage = () => {
                   onClick={() => {
                     setMobileMenuOpen(false);
                     setLoginError('');
+                    setPasswordDropping(false);
+                    setFallingDots([]);
+                    setLoginStatus('idle');
                     setShowLoginModal(true);
                   }}
                   className="ye-drawer-nav-btn"
@@ -1124,7 +1641,7 @@ const Homepage = () => {
       )}
 
       {/* Main Content */}
-      <main className="responsive-container ye-mobile-main" style={{ paddingTop: '22px', paddingBottom: '48px', flex: 1 }}>
+      <main className="responsive-container ye-mobile-main" style={{ paddingTop: '0px', paddingBottom: '48px', flex: 1 }}>
         {/* TAB 1: CUSTOMER PRODUCT CATALOG */}
         {activeTab === 'catalog' &&
           (selectedProductPage ? (
@@ -1146,7 +1663,7 @@ const Homepage = () => {
             />
           ) : (
             <div>
-              {/* Auto-Scrolling Top Banner */}
+              {/* Full-Width Square Auto-Scrolling Top Banner */}
               <div className="ye-banner-viewport" aria-label="Featured Categories Banner">
                 <div className="ye-banner-track">
                   {[...BANNER_SLIDES, ...BANNER_SLIDES].map((slide, idx) => (
@@ -1173,6 +1690,7 @@ const Homepage = () => {
                   <button
                     key={cat}
                     onClick={() => setSelectedCategory(cat)}
+                    className={`ye-cat-pill ${selectedCategory === cat ? 'is-active' : ''}`}
                     style={{
                       padding: '8px 16px',
                       borderRadius: '20px',
@@ -1190,12 +1708,40 @@ const Homepage = () => {
                 ))}
               </div>
 
-              {loadingProducts ? (
-                <div style={{ backgroundColor: '#fff', padding: '36px', textAlign: 'center', borderRadius: '8px' }}>
-                  Loading products from server...
+              {loadingProducts && products.length === 0 ? (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }} aria-label="Loading products">
+                  {['Control Panels', 'Protection Relays'].map((groupTitle) => (
+                    <div key={groupTitle}>
+                      <div className="ye-skeleton-block" style={{ width: '150px', height: '20px', marginBottom: '10px' }} />
+                      <div className="product-grid">
+                        {[1, 2, 3, 4].map((idx) => (
+                          <div
+                            key={idx}
+                            className="ye-product-card ye-card-entrance"
+                            style={{
+                              backgroundColor: '#ffffff',
+                              borderRadius: '7px',
+                              border: '1px solid #e2e8f0',
+                              overflow: 'hidden'
+                            }}
+                          >
+                            <div className="ye-skeleton-block ye-card-img-wrap" style={{ height: '185px', borderRadius: 0 }} />
+                            <div className="ye-card-body" style={{ padding: '12px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                              <div className="ye-skeleton-block" style={{ width: '48%', height: '11px' }} />
+                              <div className="ye-skeleton-block" style={{ width: '88%', height: '15px' }} />
+                              <div className="ye-skeleton-block" style={{ width: '38%', height: '14px' }} />
+                            </div>
+                            <div className="ye-card-actions" style={{ padding: '0 12px 12px' }}>
+                              <div className="ye-skeleton-block" style={{ width: '100%', height: '34px', borderRadius: '5px' }} />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
                 </div>
               ) : filteredProducts.length === 0 ? (
-                <div style={{ backgroundColor: '#ffffff', padding: '40px', textAlign: 'center', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+                <div className="ye-surface-card" style={{ backgroundColor: '#ffffff', padding: '40px', textAlign: 'center', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
                   <h3>No products found matching your search.</h3>
                   <button
                     onClick={() => {
@@ -1226,11 +1772,11 @@ const Homepage = () => {
                 ).map(([catName, catItems]) => (
                   <div key={catName} style={{ marginBottom: '22px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '10px' }}>
-                      <h3 style={{ margin: 0, color: '#0f2942', fontSize: '16px', borderBottom: '2px solid #0f2942', paddingBottom: '4px', display: 'inline-block' }}>
+                      <h3 className="ye-category-heading" style={{ margin: 0, color: '#0f2942', fontSize: '16px', borderBottom: '2px solid #0f2942', paddingBottom: '4px', display: 'inline-block' }}>
                         {catName}
                       </h3>
                       {catItems.length > 2 && (
-                        <span className="mobile-only" style={{ fontSize: '11px', color: '#64748b', fontWeight: 600 }}>
+                        <span className="mobile-only ye-muted-text" style={{ fontSize: '11px', color: '#64748b', fontWeight: 600 }}>
                           Swipe →
                         </span>
                       )}
@@ -1240,7 +1786,7 @@ const Homepage = () => {
                       {catItems.map((product) => (
                         <div
                           key={product.id}
-                          className="ye-card-entrance"
+                          className="ye-card-entrance ye-product-card"
                           style={{
                             backgroundColor: '#ffffff',
                             borderRadius: '7px',
@@ -1254,7 +1800,7 @@ const Homepage = () => {
                         >
                           <div>
                             <div
-                              className="ye-card-img-wrap"
+                              className="ye-card-img-wrap ye-product-img-wrap"
                               onClick={() => {
                                 setSelectedProductPage(product);
                                 window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1265,9 +1811,9 @@ const Homepage = () => {
                             </div>
 
                             <div className="ye-card-body" style={{ padding: '12px' }}>
-                              <div style={{ fontSize: '11px', color: '#64748b', fontWeight: 600 }}>{product.brand}</div>
+                              <div className="ye-muted-text" style={{ fontSize: '11px', color: '#64748b', fontWeight: 600 }}>{product.brand}</div>
                               <h3
-                                className="ye-card-title"
+                                className="ye-card-title ye-product-title"
                                 onClick={() => {
                                   setSelectedProductPage(product);
                                   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1317,13 +1863,13 @@ const Homepage = () => {
 
         {/* TAB 3: CUSTOMER INQUIRY LIST & DIRECT EMAIL */}
         {activeTab === 'inquiry' && (
-          <div className="inquiry-layout ye-card-entrance">
-            <div style={{ backgroundColor: '#ffffff', padding: '24px', borderRadius: '8px', border: '1px solid #cbd5e1' }}>
-              <h2 style={{ marginTop: 0, borderBottom: '2px solid #d97706', paddingBottom: '10px', color: '#0f2942' }}>
+          <div className="inquiry-layout ye-card-entrance" style={{ paddingTop: '22px' }}>
+            <div className="ye-surface-card" style={{ backgroundColor: '#ffffff', padding: '24px', borderRadius: '8px', border: '1px solid #cbd5e1' }}>
+              <h2 className="ye-category-heading" style={{ marginTop: 0, borderBottom: '2px solid #d97706', paddingBottom: '10px', color: '#0f2942' }}>
                 Your Inquiry Basket ({inquiryList.length})
               </h2>
               {inquiryList.length === 0 ? (
-                <div style={{ padding: '24px 0', textAlign: 'center', color: '#64748b' }}>
+                <div className="ye-muted-text" style={{ padding: '24px 0', textAlign: 'center', color: '#64748b' }}>
                   <p>No products selected yet.</p>
                   <button
                     onClick={() => setActiveTab('catalog')}
@@ -1337,6 +1883,7 @@ const Homepage = () => {
                   {inquiryList.map((item) => (
                     <div
                       key={item.id}
+                      className="ye-inquiry-row"
                       style={{
                         display: 'flex',
                         justifyContent: 'space-between',
@@ -1351,19 +1898,19 @@ const Homepage = () => {
                     >
                       <div>
                         <div style={{ fontWeight: '700', fontSize: '15px' }}>{item.name}</div>
-                        <div style={{ fontSize: '12px', color: '#64748b' }}>{item.specs}</div>
+                        <div className="ye-muted-text" style={{ fontSize: '12px', color: '#64748b' }}>{item.specs}</div>
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <button
                           onClick={() => updateInquiryQty(item.id, -1)}
-                          style={{ width: '28px', height: '28px', borderRadius: '4px', border: '1px solid #cbd5e1', backgroundColor: '#fff', cursor: 'pointer', fontWeight: 'bold' }}
+                          style={{ width: '28px', height: '28px', borderRadius: '4px', border: '1px solid #cbd5e1', backgroundColor: '#fff', color: '#0f172a', cursor: 'pointer', fontWeight: 'bold' }}
                         >
                           -
                         </button>
                         <span style={{ fontWeight: '700', minWidth: '20px', textAlign: 'center' }}>{item.qty}</span>
                         <button
                           onClick={() => updateInquiryQty(item.id, 1)}
-                          style={{ width: '28px', height: '28px', borderRadius: '4px', border: '1px solid #cbd5e1', backgroundColor: '#fff', cursor: 'pointer', fontWeight: 'bold' }}
+                          style={{ width: '28px', height: '28px', borderRadius: '4px', border: '1px solid #cbd5e1', backgroundColor: '#fff', color: '#0f172a', cursor: 'pointer', fontWeight: 'bold' }}
                         >
                           +
                         </button>
@@ -1374,8 +1921,8 @@ const Homepage = () => {
               )}
             </div>
 
-            <div style={{ backgroundColor: '#ffffff', padding: '24px', borderRadius: '8px', border: '1px solid #cbd5e1' }}>
-              <h2 style={{ marginTop: 0, borderBottom: '2px solid #0f2942', paddingBottom: '10px', color: '#0f2942' }}>
+            <div className="ye-surface-card" style={{ backgroundColor: '#ffffff', padding: '24px', borderRadius: '8px', border: '1px solid #cbd5e1' }}>
+              <h2 className="ye-category-heading" style={{ marginTop: 0, borderBottom: '2px solid #0f2942', paddingBottom: '10px', color: '#0f2942' }}>
                 ✉️ Send Inquiry to Yaduvanshi Electronics
               </h2>
               <form onSubmit={handleSendInquiryEmail} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
@@ -1430,30 +1977,35 @@ const Homepage = () => {
 
         {/* TAB: ADMIN PANEL */}
         {activeTab === 'admin' && isAdminLoggedIn && (
-          <Admin
-            apiBaseUrl={API_BASE_URL}
-            products={products}
-            setProducts={setProducts}
-            onRefreshProducts={fetchProducts}
-            onDeleteProduct={handleDeleteProduct}
-            companyInfo={companyInfo}
-            showToast={showToast}
-            onBackToCatalog={() => setActiveTab('catalog')}
-            onLogout={handleAdminLogout}
-          />
+          <div style={{ paddingTop: '22px' }}>
+            <Admin
+              apiBaseUrl={API_BASE_URL}
+              products={products}
+              setProducts={setProducts}
+              onRefreshProducts={fetchProducts}
+              onDeleteProduct={handleDeleteProduct}
+              companyInfo={companyInfo}
+              showToast={showToast}
+              onBackToCatalog={() => setActiveTab('catalog')}
+              onLogout={handleAdminLogout}
+            />
+          </div>
         )}
 
         {activeTab === 'admin' && !isAdminLoggedIn && (
-          <div style={{ backgroundColor: '#fff', padding: '28px', borderRadius: '8px', border: '1px solid #cbd5e1', textAlign: 'center' }}>
-            <h3 style={{ marginTop: 0, color: '#0f2942' }}>Admin Login Required</h3>
-            <p style={{ color: '#475569' }}>Admin panel kholne ke liye pehle login karo.</p>
+          <div className="ye-surface-card" style={{ backgroundColor: '#fff', padding: '28px', borderRadius: '8px', border: '1px solid #cbd5e1', textAlign: 'center', marginTop: '22px' }}>
+            <h3 style={{ marginTop: 0 }}>Admin Login Required</h3>
+            <p className="ye-muted-text" style={{ color: '#475569' }}>Admin panel kholne ke liye pehle login karo.</p>
             <button
               type="button"
               onClick={() => {
                 setLoginError('');
+                setPasswordDropping(false);
+                setFallingDots([]);
+                setLoginStatus('idle');
                 setShowLoginModal(true);
               }}
-              style={{ backgroundColor: '#d97706', color: '#fff', border: 'none', padding: '10px 18px', borderRadius: '6px', fontWeight: 700, cursor: 'pointer' }}
+              style={{ backgroundColor: '#38bdf8', color: '#0f172a', border: 'none', padding: '10px 18px', borderRadius: '6px', fontWeight: 700, cursor: 'pointer' }}
             >
               Open Admin Login
             </button>
@@ -1494,7 +2046,7 @@ const Homepage = () => {
                 </button>
                 <button
                   onClick={() => setSelectedProductModal(null)}
-                  style={{ backgroundColor: '#e2e8f0', color: '#0f172a', border: 'none', padding: '11px 16px', borderRadius: '5px', fontWeight: '600', cursor: 'pointer' }}
+                  style={{ backgroundColor: '#e2e8f0', color: '#0f2942', border: 'none', padding: '11px 16px', borderRadius: '5px', fontWeight: '600', cursor: 'pointer' }}
                 >
                   Close
                 </button>
@@ -1504,23 +2056,35 @@ const Homepage = () => {
         </div>
       )}
 
-      {/* Login Modal */}
+      {/* Dark Admin Login Modal (No Floor Line; Red Blinking Dots Drop on Invalid Password; Round Spinner -> Tick on Success) */}
       {showLoginModal && (
         <div
-          onClick={() => setShowLoginModal(false)}
-          style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(15, 23, 42, 0.68)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px', zIndex: 5000 }}
+          onClick={() => {
+            if (loginStatus === 'idle') setShowLoginModal(false);
+          }}
+          style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(2, 6, 23, 0.78)', backdropFilter: 'blur(3px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px', zIndex: 5000 }}
         >
           <div
             className="ye-modal-card"
             onClick={(e) => e.stopPropagation()}
-            style={{ width: '100%', maxWidth: '390px', backgroundColor: '#ffffff', borderRadius: '8px', borderTop: '4px solid #d97706', padding: '20px', boxShadow: '0 20px 40px rgba(0, 0, 0, 0.28)' }}
+            style={{
+              width: '100%',
+              maxWidth: '390px',
+              backgroundColor: '#0f172a',
+              color: '#f8fafc',
+              border: '1px solid #1e293b',
+              borderRadius: '10px',
+              borderTop: '4px solid #38bdf8',
+              padding: '22px',
+              boxShadow: '0 24px 50px rgba(0, 0, 0, 0.5)'
+            }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
-              <strong style={{ fontSize: '15px', color: '#0f2942' }}>Admin dashboard</strong>
+              <strong style={{ fontSize: '15px', color: '#f8fafc' }}>Admin dashboard</strong>
               <button
                 type="button"
                 onClick={() => setShowLoginModal(false)}
-                style={{ background: '#f1f5f9', border: 'none', borderRadius: '4px', width: '28px', height: '28px', fontWeight: '700', cursor: 'pointer' }}
+                style={{ background: '#1e293b', color: '#e2e8f0', border: 'none', borderRadius: '5px', width: '28px', height: '28px', fontWeight: '700', cursor: 'pointer' }}
               >
                 ✕
               </button>
@@ -1533,35 +2097,69 @@ const Homepage = () => {
                 placeholder="Admin ID (suraj)"
                 value={adminIdInput}
                 onChange={(e) => setAdminIdInput(e.target.value)}
-                style={{ width: '100%', padding: '10px 12px', borderRadius: '5px', border: '1px solid #cbd5e1', fontSize: '14px' }}
+                style={{ width: '100%', padding: '10px 12px', borderRadius: '6px', border: '1px solid #334155', backgroundColor: '#1e293b', color: '#f8fafc', fontSize: '14px' }}
               />
 
-              <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  required
-                  placeholder="Password"
-                  autoComplete="new-password"
-                  value={adminPasswordInput}
-                  onChange={(e) => setAdminPasswordInput(e.target.value)}
-                  style={{ width: '100%', padding: '10px 40px 10px 12px', borderRadius: '5px', border: '1px solid #05080b', fontSize: '14px' }}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  style={{ position: 'absolute', right: '8px', background: 'transparent', border: 'none', cursor: 'pointer', fontSize: '16px', padding: '4px 6px', color: '#0f2942', lineHeight: 1 }}
-                >
-                  {showPassword ? <i className="fa-solid fa-eye"></i> : <i className="fa-solid fa-eye-slash"></i>}
-                </button>
+              <div>
+                <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    placeholder="Password (min 6 chars)"
+                    autoComplete="new-password"
+                    value={adminPasswordInput}
+                    onChange={(e) => {
+                      setAdminPasswordInput(e.target.value);
+                      if (passwordDropping) setPasswordDropping(false);
+                    }}
+                    style={{
+                      width: '100%',
+                      padding: '10px 40px 10px 12px',
+                      borderRadius: '6px',
+                      border: `1px solid ${fallingDots.length > 0 ? '#ef4444' : '#334155'}`,
+                      backgroundColor: '#1e293b',
+                      color: '#f8fafc',
+                      fontSize: '14px'
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    style={{ position: 'absolute', right: '8px', background: 'transparent', border: 'none', cursor: 'pointer', fontSize: '16px', padding: '4px 6px', color: '#cbd5e1', lineHeight: 1 }}
+                  >
+                    {showPassword ? <i className="fa-solid fa-eye"></i> : <i className="fa-solid fa-eye-slash"></i>}
+                  </button>
+                </div>
+
+                {fallingDots.length > 0 && (
+                  <div className="ye-falling-dots-layer" aria-hidden="true">
+                    {fallingDots.map((dot) => (
+                      <span
+                        key={dot.id}
+                        className="ye-falling-dot"
+                        style={{
+                          left: `${dot.leftPct}%`,
+                          animationDelay: `${dot.delayMs}ms`,
+                          '--dot-drift': `${dot.driftX}px`
+                        }}
+                      />
+                    ))}
+                  </div>
+                )}
               </div>
 
-              {loginError && <div style={{ color: '#dc2626', fontSize: '12.5px', fontWeight: '700' }}>{loginError}</div>}
+              {loginError && <div style={{ color: '#f87171', fontSize: '12px', fontWeight: '700' }}>{loginError}</div>}
+
               <button
                 type="submit"
-                style={{ width: '100%', backgroundColor: '#d97706', color: '#ffffff', border: 'none', padding: '11px', borderRadius: '5px', fontWeight: '800', fontSize: '14px', cursor: 'pointer' }}
+                disabled={loginStatus !== 'idle'}
+                aria-label="Login to admin dashboard"
+                className={`ye-login-btn ${loginStatus === 'loading' ? 'is-loading' : ''} ${loginStatus === 'success' ? 'is-success' : ''}`}
               >
-                Login to admin dashboard
+                {loginStatus === 'idle' && 'Login to admin dashboard'}
+                {loginStatus === 'loading' && <span className="ye-login-spinner" aria-hidden="true" />}
+                {loginStatus === 'success' && <span style={{ fontSize: '18px', lineHeight: 1 }}>✓</span>}
               </button>
             </form>
           </div>
@@ -1615,13 +2213,33 @@ const Homepage = () => {
         </a>
       </nav>
 
-      {/* Footer */}
-      <footer className="ye-mobile-footer" style={{ backgroundColor: '#0f2942', color: '#e2e8f0', padding: '24px 0', borderTop: '1px solid #d97706', fontSize: '13px' }}>
-        <div className="responsive-container" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', gap: '14px' }}>
+      {/* Footer with Round Dark/Light Toggle Beside Yaduvanshi */}
+      <footer
+        className="ye-mobile-footer"
+        style={{
+          backgroundColor: darkMode ? '#060b16' : '#0f2942',
+          color: '#e2e8f0',
+          padding: '24px 0',
+          borderTop: '1px solid #d97706',
+          fontSize: '13px'
+        }}
+      >
+        <div className="responsive-container" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
           <div style={{ textAlign: 'center' }}>
-            <strong className="ye-footer-text" style={{ color: '#ffffff', fontSize: '15px' }}>
-              ©️ 2026 All Rights Reserved || YADUVANSHI ELECTRONICS
-            </strong>
+            <div className="ye-footer-theme-wrap" style={{ justifyContent: 'center', flexWrap: 'wrap' }}>
+              <strong className="ye-footer-text" style={{ color: '#ffffff', fontSize: '15px' }}>
+                ©️ 2026 All Rights Reserved || YADUVANSHI ELECTRONICS
+              </strong>
+              <button
+                type="button"
+                onClick={handleToggleDarkMode}
+                aria-label={darkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+                title={darkMode ? 'Light Mode' : 'Dark Mode'}
+                className={`ye-footer-round-toggle ${darkMode ? 'is-dark' : ''}`}
+              >
+                {darkMode ? '☀️' : '🌙'}
+              </button>
+            </div>
             <div className="ye-footer-sub" style={{ textAlign: 'center', color: '#94a3b8', fontSize: '13px', marginTop: '4px' }}>
               {companyInfo.tagline}
             </div>
