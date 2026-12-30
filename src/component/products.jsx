@@ -1,7 +1,6 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 
 const STATUS_META = {
-  live: { label: 'Live', bg: '#dcfce7', color: '#15803d', border: '#bbf7d0' },
   in_stock: { label: 'In Stock', bg: '#dbeafe', color: '#1d4ed8', border: '#bfdbfe' },
   made_to_order: { label: 'Made to Order', bg: '#fef3c7', color: '#b45309', border: '#fde68a' },
   draft: { label: 'Draft', bg: '#f1f5f9', color: '#475569', border: '#cbd5e1' },
@@ -35,6 +34,7 @@ const Product = React.memo(({
   const [phoneError, setPhoneError] = useState('');
   const [savingPhone, setSavingPhone] = useState(false);
   const touchStartXRef = useRef(null);
+  const thumbStripRef = useRef(null);
 
   const productId = product?.id || product?._id || '';
 
@@ -48,7 +48,7 @@ const Product = React.memo(({
 
   if (!product) return null;
 
-  const statusMeta = STATUS_META[product.status] || STATUS_META.live;
+  const statusMeta = product.status && product.status !== 'live' ? STATUS_META[product.status] : null;
 
   const galleryImages = useMemo(() => {
     const raw = [];
@@ -183,14 +183,25 @@ const Product = React.memo(({
     onSelectProduct?.(item);
   };
 
+  const scrollThumbTo = (idx) => {
+    const el = thumbStripRef.current;
+    if (!el) return;
+    const child = el.children?.[idx];
+    if (child) child.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+  };
+
   const prevImage = () => {
     if (galleryImages.length <= 1) return;
-    setActiveImgIdx((prev) => (prev - 1 + galleryImages.length) % galleryImages.length);
+    const nextIdx = (activeImgIdx - 1 + galleryImages.length) % galleryImages.length;
+    setActiveImgIdx(nextIdx);
+    scrollThumbTo(nextIdx);
   };
 
   const nextImage = () => {
     if (galleryImages.length <= 1) return;
-    setActiveImgIdx((prev) => (prev + 1) % galleryImages.length);
+    const nextIdx = (activeImgIdx + 1) % galleryImages.length;
+    setActiveImgIdx(nextIdx);
+    scrollThumbTo(nextIdx);
   };
 
   const onTouchStart = (e) => {
@@ -214,36 +225,38 @@ const Product = React.memo(({
         @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
         .ye-pdp-root, .ye-pdp-root * { box-sizing: border-box; min-width: 0; font-family: 'Plus Jakarta Sans', 'DM Sans', system-ui, sans-serif; }
-        .ye-pdp-root { width: 100%; display: flex; flex-direction: column; gap: 14px; color: #0f172a; padding-top: 12px; }
+        .ye-pdp-root { width: 100%; display: flex; flex-direction: column; gap: 14px; color: #0f172a; padding-top: 10px; }
         .ye-pdp-top-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
         .ye-back-arrow-btn { display: inline-flex; align-items: center; gap: 7px; background: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; padding: 7px 13px; border-radius: 999px; font-size: 12.5px; font-weight: 700; cursor: pointer; transition: background 0.18s ease, transform 0.15s ease; }
         .ye-back-arrow-btn:hover { background: #f1f5f9; transform: translateX(-2px); }
 
         .ye-pdp-search-wrap { position: relative; flex: 1 1 240px; max-width: 380px; display: flex; align-items: center; }
-        .ye-pdp-search-input { width: 100%; padding: 8px 32px 8px 13px; border-radius: 999px; border: 1px solid #cbd5e1; background: #ffffff; font-size: 13px; color: #0f172a; outline: none; }
+        .ye-pdp-search-input { width: 100%; padding: 8px 32px 8px 13px; border-radius: 999px; border: 1px solid #cbd5e1; background: #ffffff; font-size: 16px; color: #0f172a; outline: none; }
         .ye-pdp-search-input:focus { border-color: #2563eb; box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14); }
         .ye-search-clear { position: absolute; right: 9px; background: transparent; border: none; color: #64748b; font-size: 13px; font-weight: 700; cursor: pointer; padding: 2px 5px; }
 
-        .ye-phone-toggle-card { background: #ffffff; border: 1px solid #99f6e4; border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 6px 18px rgba(15, 118, 110, 0.08); }
+        .ye-phone-toggle-card { background: #ffffff; border: 1px solid #99f6e4; border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 6px 18px rgba(15, 118, 110, 0.08); }
         .ye-phone-toggle-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-        .ye-phone-prefix { background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 8px; padding: 9px 11px; font-size: 13px; font-weight: 800; color: #0f172a; }
-        .ye-phone-input { flex: 1 1 180px; padding: 9px 12px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 13.5px; color: #0f172a; outline: none; }
+        .ye-phone-prefix { background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 8px; padding: 9px 11px; font-size: 14px; font-weight: 800; color: #0f172a; }
+        .ye-phone-input { flex: 1 1 180px; padding: 9px 12px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 16px; color: #0f172a; outline: none; }
         .ye-phone-ok-btn { background: #0f766e; color: #ffffff; border: none; padding: 9px 16px; border-radius: 8px; font-size: 13px; font-weight: 800; cursor: pointer; }
         .ye-phone-cancel-btn { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; padding: 9px 12px; border-radius: 8px; font-size: 12.5px; font-weight: 700; cursor: pointer; }
 
-        .ye-pdp-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; overflow: hidden; display: grid; grid-template-columns: minmax(300px, 1.05fr) minmax(300px, 1.15fr); box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05); }
-        .ye-pdp-gallery { padding: 16px; background: #f8fafc; border-right: 1px solid #e2e8f0; display: flex; flex-direction: column; gap: 10px; }
-        .ye-pdp-stage { position: relative; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; height: 330px; display: flex; align-items: center; justify-content: center; padding: 18px; overflow: hidden; }
+        .ye-pdp-card { width: 100%; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden; display: grid; grid-template-columns: minmax(300px, 1.05fr) minmax(300px, 1.15fr); box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05); }
+        .ye-pdp-gallery { padding: 14px; background: #f8fafc; border-right: 1px solid #e2e8f0; display: flex; flex-direction: column; gap: 10px; }
+        .ye-pdp-stage { position: relative; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; height: 280px; display: flex; align-items: center; justify-content: center; padding: 14px; overflow: hidden; }
         .ye-pdp-stage img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; display: block; transition: opacity 0.2s ease, transform 0.25s ease; }
-        .ye-swipe-arrow { position: absolute; top: 50%; transform: translateY(-50%); width: 32px; height: 32px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.22); background: rgba(15, 23, 42, 0.55); color: #ffffff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; z-index: 2; backdrop-filter: blur(4px); }
+        .ye-swipe-arrow { position: absolute; top: 50%; transform: translateY(-50%); width: 32px; height: 32px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.22); background: rgba(15, 23, 42, 0.58); color: #ffffff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; z-index: 2; backdrop-filter: blur(4px); }
         .ye-swipe-arrow:hover { background: rgba(15, 23, 42, 0.85); }
         .ye-swipe-arrow.prev { left: 10px; }
         .ye-swipe-arrow.next { right: 10px; }
 
-        .ye-thumb-strip { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
-        .ye-thumb-btn { width: 58px; height: 58px; padding: 4px; border-radius: 8px; border: 1.5px solid #cbd5e1; background: #ffffff; cursor: pointer; flex-shrink: 0; display: flex; align-items: center; justify-content: center; opacity: 0.75; }
+        .ye-thumb-bar { display: flex; align-items: center; gap: 6px; width: 100%; }
+        .ye-thumb-scroll-btn { width: 28px; height: 52px; border-radius: 7px; border: 1px solid #cbd5e1; background: #ffffff; color: #0f172a; font-size: 16px; font-weight: 800; cursor: pointer; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; }
+        .ye-thumb-strip { flex: 1; display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: thin; }
+        .ye-thumb-btn { width: 54px; height: 52px; padding: 4px; border-radius: 7px; border: 1.5px solid #cbd5e1; background: #ffffff; cursor: pointer; flex-shrink: 0; display: flex; align-items: center; justify-content: center; opacity: 0.75; }
         .ye-thumb-btn.active { border-color: #0f2942; opacity: 1; box-shadow: 0 0 0 2px rgba(15, 41, 66, 0.12); }
-        .ye-thumb-btn img { width: 100%; height: 100%; object-fit: contain; border-radius: 5px; }
+        .ye-thumb-btn img { width: 100%; height: 100%; object-fit: contain; border-radius: 4px; }
 
         .ye-pdp-body { padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; }
         .ye-pdp-meta-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -251,9 +264,9 @@ const Product = React.memo(({
         .ye-know-more-link { background: transparent; color: #2563eb; border: none; padding: 2px 4px; font-size: 12.5px; font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; margin-left: auto; }
         .ye-know-more-link:hover { color: #1d4ed8; }
 
-        .ye-pdp-actions { display: flex; gap: 10px; flex-wrap: wrap; }
-        .ye-btn-call { flex: 1 1 150px; text-align: center; text-decoration: none; background: #0f2942; color: #ffffff; padding: 11px 14px; border-radius: 9px; font-size: 13.5px; font-weight: 700; }
-        .ye-btn-quote { flex: 1 1 180px; background: #0f766e; color: #ffffff; border: none; padding: 11px 16px; border-radius: 9px; font-size: 13.5px; font-weight: 800; cursor: pointer; }
+        .ye-pdp-actions { display: flex; gap: 10px; flex-wrap: nowrap; width: 100%; }
+        .ye-btn-call { flex: 1 1 0; text-align: center; text-decoration: none; background: #0f2942; color: #ffffff; padding: 11px 12px; border-radius: 9px; font-size: 13.5px; font-weight: 700; white-space: nowrap; }
+        .ye-btn-quote { flex: 1 1 0; background: #0f766e; color: #ffffff; border: none; padding: 11px 12px; border-radius: 9px; font-size: 13.5px; font-weight: 800; cursor: pointer; white-space: nowrap; }
 
         .ye-pdp-details { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 14px; display: grid; gap: 8px; }
         .ye-specs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 6px 10px; font-size: 12.5px; }
@@ -269,7 +282,8 @@ const Product = React.memo(({
         .ye-pdp-dark { color: #f8fafc; }
         .ye-pdp-dark .ye-back-arrow-btn,
         .ye-pdp-dark .ye-pdp-search-input,
-        .ye-pdp-dark .ye-phone-input { background: #1e293b; color: #f8fafc; border-color: #334155; }
+        .ye-pdp-dark .ye-phone-input,
+        .ye-pdp-dark .ye-thumb-scroll-btn { background: #1e293b; color: #f8fafc; border-color: #334155; }
         .ye-pdp-dark .ye-pdp-card,
         .ye-pdp-dark .ye-related-card,
         .ye-pdp-dark .ye-phone-toggle-card { background: #111827; border-color: #1f2937; color: #f8fafc; }
@@ -289,9 +303,9 @@ const Product = React.memo(({
           .ye-pdp-gallery { border-right: none; border-bottom: 1px solid #e2e8f0; }
         }
         @media (max-width: 640px) {
-          .ye-pdp-root { width: 100%; gap: 10px; padding: 10px 4px calc(86px + env(safe-area-inset-bottom, 0px)); }
-          .ye-pdp-gallery { padding: 12px; }
-          .ye-pdp-stage { height: 245px; padding: 12px; }
+          .ye-pdp-root { width: 100%; gap: 10px; padding: 8px 0 calc(86px + env(safe-area-inset-bottom, 0px)); }
+          .ye-pdp-gallery { padding: 10px; }
+          .ye-pdp-stage { height: 215px; padding: 10px; }
           .ye-pdp-body { padding: 14px 12px; }
           .ye-related-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
           .ye-related-thumb { height: 135px; }
@@ -393,18 +407,26 @@ const Product = React.memo(({
           </div>
 
           {galleryImages.length > 1 && (
-            <div className="ye-thumb-strip" role="tablist" aria-label="Product images">
-              {galleryImages.map((imgUrl, idx) => (
-                <button
-                  key={`${imgUrl}-${idx}`}
-                  type="button"
-                  onClick={() => setActiveImgIdx(idx)}
-                  className={`ye-thumb-btn ${idx === activeImgIdx ? 'active' : ''}`}
-                  aria-label={`View image ${idx + 1}`}
-                >
-                  <img src={imgUrl} alt={`Thumbnail ${idx + 1}`} />
-                </button>
-              ))}
+            <div className="ye-thumb-bar">
+              <button type="button" onClick={prevImage} className="ye-thumb-scroll-btn" aria-label="Scroll thumbnails left">
+                ‹
+              </button>
+              <div ref={thumbStripRef} className="ye-thumb-strip" role="tablist" aria-label="Product images">
+                {galleryImages.map((imgUrl, idx) => (
+                  <button
+                    key={`${imgUrl}-${idx}`}
+                    type="button"
+                    onClick={() => setActiveImgIdx(idx)}
+                    className={`ye-thumb-btn ${idx === activeImgIdx ? 'active' : ''}`}
+                    aria-label={`View image ${idx + 1}`}
+                  >
+                    <img src={imgUrl} alt={`Thumbnail ${idx + 1}`} />
+                  </button>
+                ))}
+              </div>
+              <button type="button" onClick={nextImage} className="ye-thumb-scroll-btn" aria-label="Scroll thumbnails right">
+                ›
+              </button>
             </div>
           )}
         </div>
@@ -415,16 +437,18 @@ const Product = React.memo(({
               <span style={{ fontSize: 12, color: darkMode ? '#94a3b8' : '#64748b', fontWeight: 600 }}>
                 {product.brand || companyInfo?.name || 'Yaduvanshi Electronics'} • {product.category || 'Control Panels'}
               </span>
-              <span
-                className="ye-pdp-status"
-                style={{
-                  background: statusMeta.bg,
-                  color: statusMeta.color,
-                  border: `1px solid ${statusMeta.border}`
-                }}
-              >
-                {statusMeta.label}
-              </span>
+              {statusMeta && (
+                <span
+                  className="ye-pdp-status"
+                  style={{
+                    background: statusMeta.bg,
+                    color: statusMeta.color,
+                    border: `1px solid ${statusMeta.border}`
+                  }}
+                >
+                  {statusMeta.label}
+                </span>
+              )}
             </div>
 
             <button
@@ -552,7 +576,7 @@ const Product = React.memo(({
             fontSize: 13.5
           }}
         >
-          “{searchQuery.trim()}” के लिए कोई प्रोडक्ट नहीं मिला।
+          &ldquo;{searchQuery.trim()}&rdquo; के लिए कोई प्रोडक्ट नहीं मिला।
         </div>
       )}
     </div>

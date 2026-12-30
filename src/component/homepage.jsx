@@ -31,10 +31,28 @@ const normalizeProduct = (p) => ({
     ? p.specs.map((s) => `${s.label}: ${s.value}`).join(' | ')
     : p.specs || '',
   rawSpecs: Array.isArray(p.specs) ? p.specs : [],
+  images: Array.from(
+    new Set(
+      [
+        ...(Array.isArray(p.images) ? p.images : []),
+        ...(Array.isArray(p.imageUrls) ? p.imageUrls : []),
+        p.imageUrl,
+        p.image
+      ]
+        .map((item) => (typeof item === 'string' ? item : item?.url || item?.imageUrl || ''))
+        .map((u) => String(u || '').trim())
+        .filter(Boolean)
+    )
+  ),
+  imageUrl: p.imageUrl || (Array.isArray(p.images) ? p.images[0] : '') || p.image || '',
   image:
     p.imageUrl ||
+    (Array.isArray(p.images) ? p.images[0] : '') ||
     p.image ||
     'https://images.unsplash.com/photo-1581092160562-40aa08e78837?auto=format&fit=crop&w=600&q=80',
+  
+  
+  
   description: p.description || ''
 });
 
@@ -1356,6 +1374,8 @@ const Homepage = () => {
           {/* Mobile Search Bar */}
           <div className="mobile-only mobile-search-wrap">
             <div className="ye-search-box">
+
+              
               <input
                 type="text"
                 className="ye-search-input"

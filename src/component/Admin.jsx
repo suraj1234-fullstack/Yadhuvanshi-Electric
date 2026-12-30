@@ -314,7 +314,7 @@ const Admin = ({
     const tableBody = rows
       .map(
         (r) =>
-          `<tr>${r.map((cell) => `<td>${String(cell ?? '').replace(/</g, '<').replace(/>/g, '>')}</td>`).join('')}</tr>`
+          `<tr>${r.map((cell) => `<td>${String(cell ?? '').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</td>`).join('')}</tr>`
       )
       .join('');
 
@@ -436,7 +436,11 @@ const Admin = ({
     return filteredProducts.slice(start, start + PAGE_SIZE);
   }, [filteredProducts, safePage]);
 
-  const goToPage = (next) => setCurrentPage(Math.min(Math.max(1, next), totalPages));
+  const goToPage = (next) => {
+    const target = Math.min(Math.max(1, next), totalPages);
+    setCurrentPage(target);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   const filteredInquiries = useMemo(() => {
     const q = inquirySearch.trim().toLowerCase();
@@ -459,7 +463,12 @@ const Admin = ({
 
         .ye-admin-root, .ye-admin-root * { box-sizing: border-box; min-width: 0; font-family: 'Plus Jakarta Sans', 'DM Sans', system-ui, sans-serif; }
         .ye-admin-root { display: flex; flex-direction: column; gap: 12px; background: #f8fafc; padding: 10px 0 24px; color: #0f172a; -webkit-font-smoothing: antialiased; border-radius: 10px; }
-        .ye-admin-root input, .ye-admin-root textarea, .ye-admin-root select { font-size: 13.5px; outline: none; }
+        .ye-admin-root input, .ye-admin-root textarea, .ye-admin-root select { font-size: 16px; outline: none; }
+
+        .ye-admin-utility-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 2px; }
+        .ye-utility-left { display: flex; align-items: center; gap: 6px; }
+        .ye-logout-icon-btn { width: 32px; height: 32px; border-radius: 8px; border: 1px solid #fecaca; background: #fef2f2; color: #dc2626; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+        .ye-logout-icon-btn:hover { background: #fee2e2; }
 
         .ye-tab-bar { display: flex; gap: 5px; background: #e2e8f0; padding: 3.5px; border-radius: 10px; overflow-x: auto; scrollbar-width: none; }
         .ye-tab-bar::-webkit-scrollbar { display: none; }
@@ -482,13 +491,12 @@ const Admin = ({
 
         .ye-btn-primary { background: #1e293b; color: #fff; border: none; padding: 7px 12px; border-radius: 7px; font-weight: 700; font-size: 12px; cursor: pointer; white-space: nowrap; }
         .ye-btn-black { display: inline-flex; align-items: center; gap: 5px; background: #0f172a; color: #ffffff; border: 1px solid #0f172a; padding: 7.5px 13px; border-radius: 8px; font-weight: 700; font-size: 12px; cursor: pointer; white-space: nowrap; }
-        .ye-btn-logout-red { display: inline-flex; align-items: center; gap: 5px; background: #dc2626; color: #ffffff; border: 1px solid #dc2626; padding: 7.5px 13px; border-radius: 8px; font-weight: 700; font-size: 12px; cursor: pointer; white-space: nowrap; }
         .ye-btn-amber { background: #0f172a; color: #fff; border: none; padding: 10px 14px; border-radius: 8px; font-weight: 800; font-size: 13px; cursor: pointer; }
         .ye-kpi-badge { font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px; white-space: nowrap; }
 
         .ye-filter-row { display: flex; gap: 8px; align-items: center; width: 100%; }
-        .ye-search-input { flex: 1 1 auto; min-width: 0; padding: 9px 12px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; color: #0f172a; font-size: 13.5px; }
-        .ye-select { padding: 9px 11px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; font-weight: 600; font-size: 12.5px; color: #334155; flex-shrink: 0; }
+        .ye-search-input { flex: 1 1 auto; min-width: 0; padding: 9px 12px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; color: #0f172a; font-size: 16px; }
+        .ye-select { padding: 9px 11px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; font-weight: 600; font-size: 14px; color: #334155; flex-shrink: 0; }
 
         .ye-prod-list { display: flex; flex-direction: column; gap: 6px; }
         .ye-prod-card { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid #e2e8f0; border-radius: 8px; background: #fff; }
@@ -547,6 +555,34 @@ const Admin = ({
         }
       `}</style>
 
+      {/* Top Utility Row: Refresh & Export PDF on left, Logout icon on far right */}
+      <div className="ye-admin-utility-row">
+        <div className="ye-utility-left">
+          <button type="button" onClick={handleRefreshProductsClick} className="ye-btn-edit">
+            {refreshingProducts ? 'Refreshing...' : 'Refresh'}
+          </button>
+          <button type="button" onClick={exportProductsPDF} className="ye-btn-primary">
+            Export PDF
+          </button>
+        </div>
+
+        {onLogout && (
+          <button
+            type="button"
+            onClick={onLogout}
+            className="ye-logout-icon-btn"
+            aria-label="Logout"
+            title="Logout"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+              <polyline points="16 17 21 12 16 7" />
+              <line x1="21" y1="12" x2="9" y2="12" />
+            </svg>
+          </button>
+        )}
+      </div>
+
       {/* Tabs */}
       <div className="ye-tab-bar">
         <button type="button" className={`ye-tab-btn ${activeTab === 'products' ? 'active' : ''}`} onClick={() => setActiveTab('products')}>
@@ -574,21 +610,10 @@ const Admin = ({
                 </strong>
               </div>
               <div className="ye-admin-toolbar-actions">
-                <button type="button" onClick={handleRefreshProductsClick} className="ye-btn-edit">
-                  {refreshingProducts ? 'Refreshing...' : 'Refresh'}
-                </button>
-                <button type="button" onClick={exportProductsPDF} className="ye-btn-primary">
-                  Export PDF
-                </button>
                 <button type="button" onClick={() => setShowAddForm((v) => !v)} className="ye-btn-black">
                   <span>{showAddForm ? '−' : '+'}</span>
                   <span>{showAddForm ? 'Hide Form' : 'Add Product'}</span>
                 </button>
-                {onLogout && (
-                  <button type="button" onClick={onLogout} className="ye-btn-logout-red">
-                    <span>Logout</span>
-                  </button>
-                )}
               </div>
             </div>
 
@@ -612,10 +637,10 @@ const Admin = ({
                   </select>
                 </div>
 
-                {/* 3 Image Upload Slots (Max 2MB each, no crop) */}
+                {/* 3 Image Upload Slots (Max 2MB each, no crop, no extra KB badge) */}
                 <div>
                   <div style={{ fontWeight: 700, fontSize: 12.5, marginBottom: 6, color: '#475569' }}>
-                    Product Images (3 Slots • Front / Back / Side • Max 2 MB each)
+                    Product Images (3 Slots • Front / Back / Side)
                   </div>
                   <div className="ye-img-slots-grid">
                     {imageSlots.map((slot, idx) => {
@@ -624,7 +649,6 @@ const Admin = ({
                         <div key={idx} className="ye-img-slot-box">
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11.5, fontWeight: 700 }}>
                             <span>Image {idx + 1}</span>
-                            {slot.file && <span style={{ color: '#059669' }}>{(slot.file.size / 1024).toFixed(0)} KB</span>}
                           </div>
 
                           <input
