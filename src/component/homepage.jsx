@@ -1,23 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
+
 import Admin from './Admin';
 import yelogo from '../assets/logo.jpeg';
+import heroBanner from '../assets/hero.PNG'; 
 import Product from './products';
 
 const API_BASE_URL = 'https://yaduvanshi-elec-api.onrender.com';
 
-// Auto-scrolling banner images (aap baad mein apni photos se replace kar sakte ho)
-const BANNER_SLIDES = [
-  { title: 'AVR Controllers', img: 'https://images.unsplash.com/photo-1581092160562-40aa08e78837?auto=format&fit=crop&w=900&q=80' },
-  { title: 'AMF Control Panels', img: 'https://images.unsplash.com/photo-1581092918056-0c4c3acd3789?auto=format&fit=crop&w=900&q=80' },
-  { title: 'DG Protection Relays', img: 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=900&q=80' },
-  { title: 'Battery Chargers', img: 'https://images.unsplash.com/photo-1565043666747-69f6646db940?auto=format&fit=crop&w=900&q=80' },
-  { title: 'Synchronizing Panels', img: 'https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?auto=format&fit=crop&w=900&q=80' },
-  { title: 'Speed Governors', img: 'https://images.unsplash.com/photo-1581092335397-9583eb92d232?auto=format&fit=crop&w=900&q=80' },
-  { title: 'Actuators & Sensors', img: 'https://images.unsplash.com/photo-1581092580497-e0d23cbdf1dc?auto=format&fit=crop&w=900&q=80' },
-  { title: 'Digital Meters', img: 'https://images.unsplash.com/photo-1581092795360-fd1ca04f0952?auto=format&fit=crop&w=900&q=80' },
-  { title: 'Engine Control Modules', img: 'https://images.unsplash.com/photo-1581093458791-9d42e3c7e117?auto=format&fit=crop&w=900&q=80' },
-  { title: 'Spare Parts & Wiring', img: 'https://images.unsplash.com/photo-1581093588401-fbb62a02f120?auto=format&fit=crop&w=900&q=80' }
-];
 
 const SEARCH_ROTATING_ITEMS = [
   'AVR',
@@ -381,7 +370,7 @@ const Homepage = () => {
         padding: 0,
         position: 'relative',
         overflowX: 'clip',
-        transition: 'background-color 0.9s ease, color 0.9s ease'
+        transition: 'background-color 0.65s cubic-bezier(0.22, 1, 0.36, 1), color 0.65s cubic-bezier(0.22, 1, 0.36, 1)'
       }}
     >
       {/* Slow Circular Ripple Spread Overlay */}
@@ -435,7 +424,8 @@ const Homepage = () => {
         input::-webkit-contacts-auto-fill-button, input::-webkit-credentials-auto-fill-button { display: none !important; }
 
         * { box-sizing: border-box; }
-        body { margin: 0; padding: 0; }
+        html { scroll-behavior: smooth; }
+        body { margin: 0; padding: 0; -webkit-font-smoothing: antialiased; }
 
         .ye-home-light input,
         .ye-home-dark input,
@@ -465,6 +455,7 @@ const Homepage = () => {
           inset: 0;
           pointer-events: none;
           z-index: 9500;
+          will-change: clip-path, opacity;
           animation: yeCircleSpread 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
 
@@ -485,7 +476,11 @@ const Homepage = () => {
         .ye-home-dark .ye-search-roll-item { color: #94a3b8 !important; }
         .ye-home-dark .ye-desktop-nav { border-top-color: #1e293b !important; }
         .ye-home-dark .ye-desktop-nav-btn { color: #e2e8f0 !important; }
-        .ye-home-dark .ye-banner-viewport,
+        .ye-home-dark .ye-hero-banner {
+          border-color: #1f2937 !important;
+          background-color: #111827 !important;
+          box-shadow: 0 12px 28px rgba(2, 6, 23, 0.45) !important;
+        }
         .ye-home-dark .ye-surface-card,
         .ye-home-dark .ye-product-card {
           background-color: #111827 !important;
@@ -516,6 +511,35 @@ const Homepage = () => {
         .ye-home-dark .ye-skeleton-block {
           background: linear-gradient(90deg, #1e293b 25%, #334155 50%, #1e293b 75%) !important;
           background-size: 200% 100% !important;
+        }
+
+        /* Clean Professional Static Hero Banner */
+        .ye-hero-banner-wrap {
+          padding-top: 14px;
+          margin-bottom: 16px;
+        }
+        .ye-hero-banner {
+          position: relative;
+          width: 100%;
+          border-radius: 6px;
+          overflow: hidden;
+          border: 1px solid #cbd5e1;
+          background-color: #0f172a;
+          box-shadow: 0 8px 24px rgba(15, 41, 66, 0.08);
+          
+          
+          transform: translateZ(0);
+        }
+        .ye-hero-banner img {
+          display: block;
+          width: 100%;
+          height: auto;
+          object-fit: contain;
+          object-position: center;
+          transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .ye-hero-banner:hover img {
+          transform: scale(1.012);
         }
 
         /* Animated Search Bar */
@@ -677,7 +701,7 @@ const Homepage = () => {
           border-radius: 3px;
         }
 
-        /* Admin Password Blink + Falling Red Dots (Tight Cluster, No Floor Line, No Error Box) */
+        /* Admin Password Blink + Falling Red Dots */
         .ye-falling-dots-layer {
           position: relative;
           height: 5px;
@@ -685,22 +709,10 @@ const Homepage = () => {
           pointer-events: none;
         }
         @keyframes yeRedDotBlinkDrop {
-          0% {
-            opacity: 1;
-            transform: translateY(0) translateX(0) scale(1.05);
-          }
-          28% {
-            opacity: 0.25;
-            transform: translateY(3px) translateX(0) scale(0.95);
-          }
-          50% {
-            opacity: 1;
-            transform: translateY(6px) translateX(0) scale(1);
-          }
-          100% {
-            opacity: 0;
-            transform: translateY(34px) translateX(var(--dot-drift, 0px)) scale(0.5);
-          }
+          0% { opacity: 1; transform: translateY(0) translateX(0) scale(1.05); }
+          28% { opacity: 0.25; transform: translateY(3px) translateX(0) scale(0.95); }
+          50% { opacity: 1; transform: translateY(6px) translateX(0) scale(1); }
+          100% { opacity: 0; transform: translateY(34px) translateX(var(--dot-drift, 0px)) scale(0.5); }
         }
         .ye-falling-dot {
           position: absolute;
@@ -749,83 +761,26 @@ const Homepage = () => {
           align-self: center;
         }
         .ye-login-btn.is-success {
-  width: 42px;
-  height: 42px;
-  border-radius: 999px;
-  padding: 0;
-  align-self: center;
-  background-color: rgba(16, 185, 129, 0.14);
-  border: 1.5px solid #10b981;
-  color: #34d399;
-  box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.12);
-  transform: none;
-}
-
-@keyframes yeTickDraw {
-  0% { stroke-dashoffset: 24; opacity: 0.4; }
-  100% { stroke-dashoffset: 0; opacity: 1; }
-}
-
-.ye-check-svg {
-  width: 18px;
-  height: 18px;
-}
-
-.ye-check-svg path {
-  stroke-dasharray: 24;
-  stroke-dashoffset: 0;
-  animation: yeTickDraw 0.35s ease-out forwards;
-}
-
-        /* Auto-scrolling Banner Marquee with Gap */
-        @keyframes yeBannerScroll {
-          0% { transform: translateX(0); }
-          100% { transform: translateX(-50%); }
+          width: 42px;
+          height: 42px;
+          border-radius: 999px;
+          padding: 0;
+          align-self: center;
+          background-color: rgba(16, 185, 129, 0.14);
+          border: 1.5px solid #10b981;
+          color: #34d399;
+          box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.12);
+          transform: none;
         }
-        .ye-banner-viewport {
-          width: 100vw;
-          margin-left: calc(50% - 50vw);
-          margin-right: calc(50% - 50vw);
-          overflow: hidden;
-          margin-bottom: 16px;
-          border-radius: 0;
-          border-top: 1px solid #e2e8f0;
-          border-bottom: 1px solid #e2e8f0;
-          background: #e7e7ec;
+        @keyframes yeTickDraw {
+          0% { stroke-dashoffset: 24; opacity: 0.4; }
+          100% { stroke-dashoffset: 0; opacity: 1; }
         }
-        .ye-banner-track {
-          display: flex;
-          gap: 10px;
-          width: max-content;
-          padding: 8px 10px;
-          animation: yeBannerScroll 58s linear infinite;
-        }
-        .ye-banner-track:hover { animation-play-state: paused; }
-        .ye-banner-slide {
-          position: relative;
-          width: 300px;
-          height: 148px;
-          border-radius: 3px;
-          overflow: hidden;
-          flex-shrink: 0;
-          background: #cacacb;
-        }
-        .ye-banner-slide img {
-          width: 100%;
-          height: 100%;
-          object-fit: cover;
-          opacity: 0.88;
-        }
-        .ye-banner-caption {
-          position: absolute;
-          left: 8px;
-          bottom: 8px;
-          background: rgba(15, 23, 42, 0.82);
-          color: #ffffff;
-          font-size: 11px;
-          font-weight: 700;
-          padding: 3px 8px;
-          border-radius: 2px;
+        .ye-check-svg { width: 18px; height: 18px; }
+        .ye-check-svg path {
+          stroke-dasharray: 24;
+          stroke-dashoffset: 0;
+          animation: yeTickDraw 0.35s ease-out forwards;
         }
 
         /* Two Bold Lines Menu Icon */
@@ -847,7 +802,7 @@ const Homepage = () => {
           background-color: #0f2942;
         }
 
-        /* Round Dark/Light Toggle (Header Left of Menu) */
+        /* Round Dark/Light Toggle */
         .ye-round-theme-toggle {
           width: 34px;
           height: 34px;
@@ -877,15 +832,23 @@ const Homepage = () => {
           100% { transform: translateY(0); opacity: 1; }
         }
         @keyframes yeCardRiseUp {
-          0% { transform: translateY(22px); opacity: 0; }
+          0% { transform: translateY(18px); opacity: 0; }
           100% { transform: translateY(0); opacity: 1; }
         }
-        .ye-nav-entrance { animation: yeNavSlideIn 0.55s ease-out both; }
-        .ye-card-entrance { animation: yeCardRiseUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) both; }
-        .ye-card-entrance:nth-child(2) { animation-delay: 0.08s; }
-        .ye-card-entrance:nth-child(3) { animation-delay: 0.16s; }
-        .ye-card-entrance:nth-child(4) { animation-delay: 0.24s; }
-        .ye-card-entrance:nth-child(n+5) { animation-delay: 0.3s; }
+        .ye-nav-entrance { animation: yeNavSlideIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+        .ye-card-entrance {
+          animation: yeCardRiseUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+          transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+          will-change: transform;
+        }
+        .ye-card-entrance:hover {
+          transform: translateY(-3px);
+          box-shadow: 0 10px 22px rgba(15, 41, 66, 0.1);
+        }
+        .ye-card-entrance:nth-child(2) { animation-delay: 0.06s; }
+        .ye-card-entrance:nth-child(3) { animation-delay: 0.12s; }
+        .ye-card-entrance:nth-child(4) { animation-delay: 0.18s; }
+        .ye-card-entrance:nth-child(n+5) { animation-delay: 0.24s; }
 
         .responsive-container {
           width: 100%;
@@ -963,12 +926,13 @@ const Homepage = () => {
           .desktop-only { display: none !important; }
           .mobile-only { display: flex !important; }
 
-          .ye-banner-slide {
-            width: 245px;
-            height: 132px;
+          .ye-hero-banner-wrap { padding-top: 10px; margin-bottom: 12px; }
+          .ye-hero-banner {
+            aspect-ratio: 16 / 8.5;
+            min-height: 156px;
+            border-radius: 5px;
           }
 
-          /* 2 Products Visible in One Row + Horizontal Swipe with side padding */
           .product-grid {
             display: flex !important;
             flex-direction: row !important;
@@ -987,10 +951,7 @@ const Homepage = () => {
             max-width: calc(50% - 6px);
             scroll-snap-align: start;
           }
-          .ye-card-img-wrap {
-            height: 122px !important;
-            padding: 8px !important;
-          }
+          .ye-card-img-wrap { height: 122px !important; padding: 8px !important; }
           .ye-card-body { padding: 8px !important; }
           .ye-card-title { font-size: 12px !important; }
           .ye-card-actions { padding: 0 8px 8px !important; }
@@ -1001,7 +962,6 @@ const Homepage = () => {
           .header-main-row { padding: 9px 0; gap: 8px; }
           .ye-mobile-main { padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)) !important; }
 
-          /* Edge-to-Edge Solid Black Bottom Nav */
           .ye-mobile-bottom-nav {
             position: fixed;
             left: 0;
@@ -1017,10 +977,7 @@ const Homepage = () => {
             padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
             box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.25);
           }
-
-          .ye-mobile-bottom-btn span:first-child{
-          font-size : 20px;
-          line-height :1;}
+          .ye-mobile-bottom-btn span:first-child { font-size: 20px; line-height: 1; }
           .ye-mobile-bottom-btn {
             background: transparent;
             border: none;
@@ -1039,10 +996,7 @@ const Homepage = () => {
             transition: transform 0.18s ease, background-color 0.2s ease, color 0.2s ease;
           }
           .ye-mobile-bottom-btn:active { transform: scale(0.94); }
-          .ye-mobile-bottom-btn.active {
-            color: #ffffff;
-            background: #1e293b;
-          }
+          .ye-mobile-bottom-btn.active { color: #ffffff; background: #1e293b; }
           .ye-mobile-menu-btn {
             background: #f1f5f9 !important;
             color: #0f2942 !important;
@@ -1055,9 +1009,7 @@ const Homepage = () => {
             justify-content: center !important;
             box-shadow: 0 2px 8px rgba(15, 41, 66, 0.08);
           }
-          .ye-mobile-footer {
-            padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px)) !important;
-          }
+          .ye-mobile-footer { padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px)) !important; }
           .mobile-brand-title { font-size: 16.5px !important; letter-spacing: 0.5px !important; }
           .mobile-brand-sub { font-size: 9.5px !important; letter-spacing: 2px !important; }
           .mobile-search-wrap { padding-bottom: 10px; flex-direction: column; gap: 6px; }
@@ -1171,7 +1123,7 @@ const Homepage = () => {
       >
         <div className="responsive-container">
           <div className="header-main-row">
-            {/* Brand Identity (No Blinking Animation on Logo) */}
+            {/* Brand Identity */}
             <div
               onClick={() => {
                 setSelectedProductPage(null);
@@ -1215,7 +1167,7 @@ const Homepage = () => {
                 />
                 {!searchQuery && (
                   <div className="ye-search-overlay" aria-hidden="true">
-                    <span className="ye-search-fixed"><i class="fa-brands fa-sistrix"></i> Search "</span>
+                    <span className="ye-search-fixed"><i className="fa-brands fa-sistrix"></i> Search "</span>
                     <span className="ye-search-roll-window">
                       <span key={searchTick} className="ye-search-roll-item">
                         {SEARCH_ROTATING_ITEMS[searchTick]}
@@ -1236,7 +1188,7 @@ const Homepage = () => {
                 title={darkMode ? 'Light Mode' : 'Dark Mode'}
                 className={`ye-round-theme-toggle ${darkMode ? 'is-dark' : ''}`}
               >
-                {darkMode ? <i class="fa-regular fa-eye-slash"></i> : <i class="fa-solid fa-eye-low-vision"></i>}
+                {darkMode ? <i className="fa-regular fa-eye-slash"></i> : <i className="fa-solid fa-eye-low-vision"></i>}
               </button>
 
               {isAdminLoggedIn && (
@@ -1373,7 +1325,7 @@ const Homepage = () => {
               </div>
             </div>
 
-            {/* Mobile Toggle (Left of Menu) + Menu Button */}
+            {/* Mobile Toggle + Menu Button */}
             <div className="mobile-only" style={{ gap: '6px', alignItems: 'center' }}>
               <button
                 type="button"
@@ -1382,7 +1334,7 @@ const Homepage = () => {
                 title={darkMode ? 'Light Mode' : 'Dark Mode'}
                 className={`ye-round-theme-toggle ${darkMode ? 'is-dark' : ''}`}
               >
-                {darkMode ? <i class="fa-regular fa-eye-slash"></i> : <i class="fa-solid fa-eye-low-vision"></i>}
+                {darkMode ? <i className="fa-regular fa-eye-slash"></i> : <i className="fa-solid fa-eye-low-vision"></i>}
               </button>
 
               <button
@@ -1413,7 +1365,7 @@ const Homepage = () => {
               />
               {!searchQuery && (
                 <div className="ye-search-overlay" aria-hidden="true">
-                  <span className="ye-search-fixed"><i class="fa-brands fa-sistrix"></i> Search "</span>
+                  <span className="ye-search-fixed"><i className="fa-brands fa-sistrix"></i> Search "</span>
                   <span className="ye-search-roll-window">
                     <span key={searchTick} className="ye-search-roll-item">
                       {SEARCH_ROTATING_ITEMS[searchTick]}
@@ -1638,15 +1590,15 @@ const Homepage = () => {
             />
           ) : (
             <div>
-              {/* Full-Width Auto-Scrolling Top Banner with Gap */}
-              <div className="ye-banner-viewport" aria-label="Featured Categories Banner">
-                <div className="ye-banner-track">
-                  {[...BANNER_SLIDES, ...BANNER_SLIDES].map((slide, idx) => (
-                    <div key={idx} className="ye-banner-slide">
-                      <img src={slide.img} alt={slide.title} />
-                      <span className="ye-banner-caption">{slide.title}</span>
-                    </div>
-                  ))}
+              {/* Static Professional Hero Banner */}
+              <div className="ye-hero-banner-wrap">
+                <div className="ye-hero-banner" aria-label="Yaduvanshi Electronics Banner">
+                  <img
+                    src={heroBanner}
+                    alt="Complete Diesel Generator Control Solutions - Yaduvanshi Electronics"
+                    loading="eager"
+                    decoding="async"
+                  />
                 </div>
               </div>
 
@@ -1787,6 +1739,8 @@ const Homepage = () => {
                               <img
                                 src={product.image}
                                 alt={product.name}
+                                loading="lazy"
+                                decoding="async"
                                 style={{ width: '100%', height: '100%', objectFit: 'contain', borderRadius: '2px' }}
                               />
                             </div>
@@ -2057,7 +2011,6 @@ const Homepage = () => {
               color: '#f8fafc',
               border: '1px solid #1e293b',
               borderRadius: '6px',
-              
               padding: '18px',
               boxShadow: '0 24px 50px rgba(0, 0, 0, 0.5)'
             }}
@@ -2143,19 +2096,19 @@ const Homepage = () => {
                 {loginStatus === 'idle' && 'Login to admin dashboard'}
                 {loginStatus === 'loading' && <span className="ye-login-spinner" aria-hidden="true" />}
                 {loginStatus === 'success' && (
-  <svg
-    className="ye-check-svg"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    aria-hidden="true"
-  >
-    <path d="M5 13l4 4L19 7" />
-  </svg>
-)}
+                  <svg
+                    className="ye-check-svg"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M5 13l4 4L19 7" />
+                  </svg>
+                )}
               </button>
             </form>
           </div>
@@ -2174,12 +2127,11 @@ const Homepage = () => {
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
         >
-         <span>
-  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />
-  </svg>
-</span>
-          
+          <span>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />
+            </svg>
+          </span>
         </button>
 
         <button
@@ -2191,14 +2143,13 @@ const Homepage = () => {
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
         >
-         <span>
-  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round">
-    <circle cx="8" cy="21" r="1" />
-    <circle cx="19" cy="21" r="1" />
-    <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12" />
-  </svg>
-</span>
-          
+          <span>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="8" cy="21" r="1" />
+              <circle cx="19" cy="21" r="1" />
+              <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12" />
+            </svg>
+          </span>
         </button>
 
         <button
@@ -2210,21 +2161,19 @@ const Homepage = () => {
           }}
         >
           <span>
-  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round">
-    <rect x="2" y="4" width="20" height="16" rx="2" />
-    <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-  </svg>
-</span>
-         
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="2" y="4" width="20" height="16" rx="2" />
+              <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+            </svg>
+          </span>
         </button>
 
         <a href={`tel:${companyInfo.phone}`} className="ye-mobile-bottom-btn">
           <span>
-  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
-  </svg>
-</span>
-          
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+            </svg>
+          </span>
         </a>
       </nav>
 

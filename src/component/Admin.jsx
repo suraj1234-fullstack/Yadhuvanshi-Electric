@@ -1,23 +1,30 @@
 import React, { useState, useEffect, useMemo } from 'react';
 
 const PAGE_SIZE = 12;
+const MAX_IMAGE_BYTES = 2 * 1024 * 1024; // 2 MB limit per image
+const IMAGE_SLOTS_COUNT = 3;
 
-const STATUS_META = {
-  live: { label: 'Live', bg: '#dcfce7', color: '#15803d', border: '#bbf7d0' },
-  in_stock: { label: 'In Stock', bg: '#dbeafe', color: '#1d4ed8', border: '#bfdbfe' },
-  made_to_order: { label: 'Made to Order', bg: '#fef3c7', color: '#b45309', border: '#fde68a' },
-  draft: { label: 'Draft / Pending', bg: '#f1f5f9', color: '#475569', border: '#cbd5e1' },
-  out_of_stock: { label: 'Out of Stock', bg: '#fee2e2', color: '#b91c1c', border: '#fecaca' }
+const formatClickTime = (value) => {
+  if (!value) return '-';
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return String(value);
+  return d.toLocaleString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
+  });
 };
 
 const Admin = ({
   apiBaseUrl = 'https://yaduvanshi-elec-api.onrender.com',
   products = [],
+  darkMode = false,
   onRefreshProducts,
   onDeleteProduct,
   companyInfo,
   showToast,
-  onBackToCatalog,
   onLogout
 }) => {
   const [activeTab, setActiveTab] = useState('products');
@@ -32,14 +39,19 @@ const Admin = ({
   const [status, setStatus] = useState('live');
   const [featured, setFeatured] = useState(false);
   const [description, setDescription] = useState('');
-  const [imageFile, setImageFile] = useState(null);
   const [specsList, setSpecsList] = useState([{ label: 'Voltage', value: '' }]);
 
+  // 3 Image Slots (File + Preview URL)
+  const [imageSlots, setImageSlots] = useState([
+    { file: null, preview: '', existingUrl: '' },
+    { file: null, preview: '', existingUrl: '' },
+    { file: null, preview: '', existingUrl: '' }
+  ]);
+
   const [submitting, setSubmitting] = useState(false);
+  const [refreshingProducts, setRefreshingProducts] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [showAddForm, setShowAddForm] = useState(false);
-  const [currentImageUrl, setCurrentImageUrl] = useState('');
-  const [previewUrl, setPreviewUrl] = useState('');
 
   // Delete confirmation modal state
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -76,7 +88,6 @@ const Admin = ({
     ? `${companyInfo.name} ${companyInfo.subName || ''}`.trim()
     : 'Yaduvanshi Electronics';
 
-  // Fetch inquiries safely (graceful fallback if backend route isn't deployed yet)
   const loadInquiries = async () => {
     setLoadingInquiries(true);
     try {
@@ -108,15 +119,39 @@ const Admin = ({
       if (savedSettings) {
         setSettingsForm((prev) => ({ ...prev, ...savedSettings }));
       }
-    } catch {
-      // ignore storage errors
-    }
+    } catch {}
   }, [apiBaseUrl]);
 
-  const handleFileChange = (e) => {
+  const handleRefreshProductsClick = async () => {
+    setRefreshingProducts(true);
+    try {
+      await onRefreshProducts?.();
+      showToast?.('Products refresh ho gaye!');
+    } finally {
+      setRefreshingProducts(false);
+    }
+  };
+
+  const handleSlotFileChange = (idx, e) => {
     const file = e.target.files?.[0] || null;
-    setImageFile(file);
-    setPreviewUrl(file ? URL.createObjectURL(file) : '');
+    if (!file) return;
+
+    if (file.size > MAX_IMAGE_BYTES) {
+      showToast?.(`Image ${idx + 1} 2 MB से बड़ी है — 2 MB से छोटी इमेज चुनें।`);
+      e.target.value = '';
+      return;
+    }
+
+    const preview = URL.createObjectURL(file);
+    setImageSlots((prev) =>
+      prev.map((slot, i) => (i === idx ? { ...slot, file, preview } : slot))
+    );
+  };
+
+  const clearSlot = (idx) => {
+    setImageSlots((prev) =>
+      prev.map((slot, i) => (i === idx ? { file: null, preview: '', existingUrl: '' } : slot))
+    );
   };
 
   const startEdit = (p) => {
@@ -128,7 +163,6 @@ const Admin = ({
     setStatus(p.status || 'live');
     setFeatured(Boolean(p.featured));
     setDescription(p.description || '');
-    setImageFile(null);
     setSpecsList(
       Array.isArray(p.rawSpecs) && p.rawSpecs.length > 0
         ? p.rawSpecs
@@ -136,8 +170,22 @@ const Admin = ({
           ? p.specs
           : [{ label: 'Voltage', value: '' }]
     );
-    setCurrentImageUrl(p.imageUrl || p.image || '');
-    setPreviewUrl('');
+
+    const existingList = [];
+    if (Array.isArray(p.images)) existingList.push(...p.images);
+    if (Array.isArray(p.imageUrls)) existingList.push(...p.imageUrls);
+    if (p.imageUrl) existingList.unshift(p.imageUrl);
+    if (p.image) existingList.unshift(p.image);
+    const uniqueExisting = Array.from(new Set(existingList.filter(Boolean))).slice(0, IMAGE_SLOTS_COUNT);
+
+    setImageSlots(
+      Array.from({ length: IMAGE_SLOTS_COUNT }, (_, i) => ({
+        file: null,
+        preview: '',
+        existingUrl: uniqueExisting[i] || ''
+      }))
+    );
+
     setShowAddForm(true);
     setActiveTab('products');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -151,10 +199,12 @@ const Admin = ({
     setStatus('live');
     setFeatured(false);
     setDescription('');
-    setImageFile(null);
-    setCurrentImageUrl('');
-    setPreviewUrl('');
     setSpecsList([{ label: 'Voltage', value: '' }]);
+    setImageSlots([
+      { file: null, preview: '', existingUrl: '' },
+      { file: null, preview: '', existingUrl: '' },
+      { file: null, preview: '', existingUrl: '' }
+    ]);
   };
 
   const addSpecRow = () => setSpecsList((prev) => [...prev, { label: '', value: '' }]);
@@ -182,9 +232,17 @@ const Admin = ({
     formData.append('status', status);
     formData.append('featured', String(featured));
     formData.append('specs', JSON.stringify(cleanedSpecs));
-    if (imageFile) {
-      formData.append('image', imageFile);
+
+    const uploadedSlots = imageSlots.filter((s) => s.file).slice(0, IMAGE_SLOTS_COUNT);
+    const keptUrls = imageSlots.map((s) => s.existingUrl).filter(Boolean).slice(0, IMAGE_SLOTS_COUNT);
+
+    if (uploadedSlots[0]?.file) {
+      formData.append('image', uploadedSlots[0].file);
     }
+    uploadedSlots.forEach((s) => {
+      formData.append('images', s.file);
+    });
+    formData.append('existingImages', JSON.stringify(keptUrls));
 
     setSubmitting(true);
     try {
@@ -230,26 +288,87 @@ const Admin = ({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: nextStatus })
       });
-    } catch {
-      // keep local cache update
-    }
+    } catch {}
     showToast?.(`Inquiry status: ${nextStatus}`);
   };
 
-  const exportInquiriesCSV = () => {
-    const headers = ['Name', 'Company', 'Phone', 'Email', 'Product', 'Status', 'Message'];
-    const rows = inquiries.map((i) =>
-      [i.name, i.company, i.phone, i.email, i.productName, i.status, i.message]
-        .map((v) => `"${String(v || '').replace(/"/g, '""')}"`)
-        .join(',')
+  const handleDeleteInquiry = async (inqId) => {
+    setInquiries((prev) => {
+      const next = prev.filter((item) => (item.id || item._id) !== inqId);
+      localStorage.setItem('ye_inquiries_cache', JSON.stringify(next));
+      return next;
+    });
+    try {
+      await fetch(`${apiBaseUrl}/api/inquiries/${inqId}`, { method: 'DELETE' });
+    } catch {}
+    showToast?.('Inquiry delete ho gayi!');
+  };
+
+  const exportPDF = (title, headers, rows) => {
+    const win = window.open('', '_blank', 'width=900,height=700');
+    if (!win) {
+      showToast?.('Pop-up block hai — PDF export ke liye allow करें।');
+      return;
+    }
+    const tableHead = headers.map((h) => `<th>${h}</th>`).join('');
+    const tableBody = rows
+      .map(
+        (r) =>
+          `<tr>${r.map((cell) => `<td>${String(cell ?? '').replace(/</g, '<').replace(/>/g, '>')}</td>`).join('')}</tr>`
+      )
+      .join('');
+
+    win.document.write(`
+      <html>
+        <head>
+          <title>${title}</title>
+          <style>
+            body { font-family: Arial, sans-serif; padding: 20px; color: #0f172a; }
+            h2 { margin: 0 0 6px; }
+            p { margin: 0 0 14px; color: #475569; font-size: 12px; }
+            table { width: 100%; border-collapse: collapse; font-size: 12px; }
+            th, td { border: 1px solid #cbd5e1; padding: 7px 9px; text-align: left; }
+            th { background: #f1f5f9; }
+          </style>
+        </head>
+        <body>
+          <h2>${brandDisplayName} — ${title}</h2>
+          <p>Exported: ${new Date().toLocaleString('en-IN')}</p>
+          <table><thead><tr>${tableHead}</tr></thead><tbody>${tableBody}</tbody></table>
+          <script>window.onload = function(){ window.print(); };</script>
+        </body>
+      </html>
+    `);
+    win.document.close();
+  };
+
+  const exportProductsPDF = () => {
+    exportPDF(
+      'Products Catalog',
+      ['Name', 'Category', 'Brand', 'Price', 'Status'],
+      filteredProducts.map((p) => [
+        p.name || '',
+        p.category || 'Control Panels',
+        p.brand || '',
+        p.price || '-',
+        p.status || 'live'
+      ])
     );
-    const blob = new Blob([[headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'yaduvanshi-inquiries.csv';
-    a.click();
-    URL.revokeObjectURL(url);
+  };
+
+  const exportInquiriesPDF = () => {
+    exportPDF(
+      'Inquiries List',
+      ['Visitor', 'Phone', 'Product', 'Clicked', 'Time', 'Status'],
+      filteredInquiries.map((i) => [
+        i.name || 'Website Visitor',
+        i.phone || '-',
+        i.productName || 'General Inquiry',
+        i.type || 'quote',
+        formatClickTime(i.clickedAt || i.createdAt),
+        i.status || 'new'
+      ])
+    );
   };
 
   const saveSettings = async (e) => {
@@ -263,9 +382,7 @@ const Admin = ({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(settingsForm)
       });
-    } catch {
-      // local save already succeeded
-    }
+    } catch {}
     setSettingsMsg('Settings saved (Local + API attempt).');
     showToast?.('Settings save ho gayi!');
   };
@@ -280,13 +397,7 @@ const Admin = ({
       emailClicks += Number(p.inquiryClicks?.email || 0);
     });
     const pendingLeads = inquiries.filter((i) => (i.status || 'new') === 'new').length;
-    return {
-      totalInquiries: inquiries.length,
-      pendingLeads,
-      activeSkus,
-      callClicks,
-      emailClicks
-    };
+    return { totalInquiries: inquiries.length, pendingLeads, activeSkus, callClicks, emailClicks };
   }, [products, inquiries]);
 
   const categoriesList = useMemo(() => {
@@ -325,10 +436,7 @@ const Admin = ({
     return filteredProducts.slice(start, start + PAGE_SIZE);
   }, [filteredProducts, safePage]);
 
-  const goToPage = (next) => {
-    const clamped = Math.min(Math.max(1, next), totalPages);
-    setCurrentPage(clamped);
-  };
+  const goToPage = (next) => setCurrentPage(Math.min(Math.max(1, next), totalPages));
 
   const filteredInquiries = useMemo(() => {
     const q = inquirySearch.trim().toLowerCase();
@@ -337,7 +445,7 @@ const Admin = ({
       const matchSt = inquiryFilter === 'All' || st === inquiryFilter.toLowerCase();
       const matchQ =
         !q ||
-        [i.name, i.company, i.phone, i.email, i.productName, i.message].some((v) =>
+        [i.name, i.company, i.phone, i.email, i.productName, i.type, i.message].some((v) =>
           String(v || '').toLowerCase().includes(q)
         );
       return matchSt && matchQ;
@@ -345,45 +453,43 @@ const Admin = ({
   }, [inquiries, inquiryFilter, inquirySearch]);
 
   return (
-    <div className="ye-admin-root">
+    <div className={`ye-admin-root ${darkMode ? 'ye-admin-dark' : ''}`}>
       <style>{`
-        .ye-admin-root, .ye-admin-root * { box-sizing: border-box; min-width: 0; font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif; }
-        .ye-admin-root { display: flex; flex-direction: column; gap: 12px; background: #f8fafc; padding-bottom: 24px; color: #0f172a; -webkit-font-smoothing: antialiased; }
+        @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+        .ye-admin-root, .ye-admin-root * { box-sizing: border-box; min-width: 0; font-family: 'Plus Jakarta Sans', 'DM Sans', system-ui, sans-serif; }
+        .ye-admin-root { display: flex; flex-direction: column; gap: 12px; background: #f8fafc; padding: 10px 0 24px; color: #0f172a; -webkit-font-smoothing: antialiased; border-radius: 10px; }
         .ye-admin-root input, .ye-admin-root textarea, .ye-admin-root select { font-size: 13.5px; outline: none; }
 
-        /* Tabs */
         .ye-tab-bar { display: flex; gap: 5px; background: #e2e8f0; padding: 3.5px; border-radius: 10px; overflow-x: auto; scrollbar-width: none; }
         .ye-tab-bar::-webkit-scrollbar { display: none; }
         .ye-tab-btn { flex: 1; min-width: fit-content; padding: 7px 10px; border-radius: 7px; border: none; background: transparent; color: #475569; font-size: 12.5px; font-weight: 700; cursor: pointer; white-space: nowrap; }
         .ye-tab-btn.active { background: #fff; color: #0f172a; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08); }
 
-        /* Cards & Forms */
         .ye-admin-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
-        .ye-pm-card { background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%); border: 1px solid #cbd5e1;  border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04); }
-        .ye-admin-top-bar { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
-        .ye-pm-title-wrap { display: flex; align-items: center; gap: 8px; padding-bottom: 2px; }
-        .ye-pm-dot { width: 8px; height: 8px; border-radius: 999px; background: #0f172a; flex-shrink: 0; }
-        .ye-pm-title { font-size: 14.5px; font-weight: 800; color: #0f172a; letter-spacing: -0.01em; }
-        .ye-admin-toolbar-actions { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; margin-left: auto; margin-top: 4px; }
-        .ye-admin-input { width: 100%; padding: 8px 11px; border-radius: 7px; border: 1px solid #cbd5e1; background: #fff; }
+        .ye-pm-card { background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%); border: 1px solid #cbd5e1; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04); }
+        .ye-admin-top-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .ye-pm-title-wrap { display: flex; align-items: center; gap: 8px; }
+        .ye-pm-title { font-size: 14.5px; font-weight: 800; color: #0f172a; }
+        .ye-admin-toolbar-actions { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; margin-left: auto; }
+        .ye-admin-input { width: 100%; padding: 8px 11px; border-radius: 7px; border: 1px solid #cbd5e1; background: #fff; color: #0f172a; }
         .ye-admin-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
         .ye-admin-spec-row { display: flex; gap: 8px; margin-bottom: 8px; align-items: center; }
+
+        .ye-img-slots-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+        .ye-img-slot-box { border: 1px dashed #94a3b8; border-radius: 9px; padding: 9px; background: #f8fafc; display: flex; flex-direction: column; gap: 6px; }
+        .ye-img-slot-preview { width: 100%; height: 92px; object-fit: contain; border-radius: 6px; background: #ffffff; border: 1px solid #e2e8f0; }
+
         .ye-btn-primary { background: #1e293b; color: #fff; border: none; padding: 7px 12px; border-radius: 7px; font-weight: 700; font-size: 12px; cursor: pointer; white-space: nowrap; }
-        .ye-btn-black { display: inline-flex; align-items: center; gap: 5px; background: #0f172a; color: #ffffff; border: 1px solid #0f172a; padding: 7.5px 13px; border-radius: 8px; font-weight: 700; font-size: 12px; cursor: pointer; white-space: nowrap; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.14); transition: background 0.15s ease, transform 0.12s ease; }
-        .ye-btn-black:hover { background: #1e293b; }
-        .ye-btn-black:active { transform: scale(0.98); }
-        .ye-btn-logout-red { display: inline-flex; align-items: center; gap: 5px; background: #dc2626; color: #ffffff; border: 1px solid #dc2626; padding: 7.5px 13px; border-radius: 8px; font-weight: 700; font-size: 12px; cursor: pointer; white-space: nowrap; box-shadow: 0 1px 2px rgba(220, 38, 38, 0.22); transition: background 0.15s ease, transform 0.12s ease; }
-        .ye-btn-logout-red:hover { background: #b91c1c; border-color: #b91c1c; }
-        .ye-btn-logout-red:active { transform: scale(0.98); }
+        .ye-btn-black { display: inline-flex; align-items: center; gap: 5px; background: #0f172a; color: #ffffff; border: 1px solid #0f172a; padding: 7.5px 13px; border-radius: 8px; font-weight: 700; font-size: 12px; cursor: pointer; white-space: nowrap; }
+        .ye-btn-logout-red { display: inline-flex; align-items: center; gap: 5px; background: #dc2626; color: #ffffff; border: 1px solid #dc2626; padding: 7.5px 13px; border-radius: 8px; font-weight: 700; font-size: 12px; cursor: pointer; white-space: nowrap; }
         .ye-btn-amber { background: #0f172a; color: #fff; border: none; padding: 10px 14px; border-radius: 8px; font-weight: 800; font-size: 13px; cursor: pointer; }
         .ye-kpi-badge { font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px; white-space: nowrap; }
 
-        /* Filter Bar: Search left, All Categories right */
         .ye-filter-row { display: flex; gap: 8px; align-items: center; width: 100%; }
-        .ye-search-input { flex: 1 1 auto; min-width: 0; padding: 9px 12px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; font-size: 13.5px; }
+        .ye-search-input { flex: 1 1 auto; min-width: 0; padding: 9px 12px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; color: #0f172a; font-size: 13.5px; }
         .ye-select { padding: 9px 11px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; font-weight: 600; font-size: 12.5px; color: #334155; flex-shrink: 0; }
 
-        /* Thin Row-wise Product Strip */
         .ye-prod-list { display: flex; flex-direction: column; gap: 6px; }
         .ye-prod-card { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid #e2e8f0; border-radius: 8px; background: #fff; }
         .ye-prod-left { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
@@ -394,47 +500,50 @@ const Admin = ({
         .ye-btn-del { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; padding: 5px 10px; border-radius: 6px; font-size: 11.5px; font-weight: 700; cursor: pointer; white-space: nowrap; }
         .ye-btn-call { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; padding: 5px 10px; border-radius: 6px; font-size: 11.5px; font-weight: 700; text-decoration: none; white-space: nowrap; }
 
-        /* Left-aligned Pagination Bar */
-        .ye-pagination-bar { display: flex; align-items: center; justify-content: flex-start; gap: 6px; flex-wrap: wrap; padding-top: 26px; }
+        .ye-pagination-bar { display: flex; align-items: center; justify-content: flex-start; gap: 6px; flex-wrap: wrap; padding-top: 18px; }
         .ye-page-btn { background: #ffffff; color: #0f172a; border: 1px solid #cbd5e1; padding: 5px 10px; border-radius: 7px; font-size: 12px; font-weight: 700; cursor: pointer; min-width: 32px; }
-        .ye-page-btn:hover:not(:disabled) { background: #f1f5f9; border-color: #94a3b8; }
         .ye-page-btn.active { background: #0f172a; color: #ffffff; border-color: #0f172a; }
         .ye-page-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-        .ye-page-info { font-size: 11.5px; font-weight: 600; color: #64748b; margin-left: 4px; }
 
-        /* Custom Brand Delete Confirm Modal */
         .ye-confirm-backdrop { position: fixed; inset: 0; z-index: 9999; background: rgba(15, 23, 42, 0.56); backdrop-filter: blur(3px); display: flex; align-items: flex-start; justify-content: center; padding: 28px 14px 14px; }
-        .ye-confirm-card { width: 100%; max-width: 400px; background: #ffffff; border: 1px solid #e2e8f0; border-top: 3px solid #0f172a; border-radius: 14px; padding: 16px; box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25); display: flex; flex-direction: column; gap: 12px; animation: yePopIn 0.16s ease-out; }
-        @keyframes yePopIn { from { opacity: 0; transform: translateY(-8px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+        .ye-confirm-card { width: 100%; max-width: 440px; background: #ffffff; border: 1px solid #e2e8f0; border-top: 3px solid #0f172a; border-radius: 14px; padding: 16px; box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25); display: flex; flex-direction: column; gap: 12px; }
         .ye-confirm-brand { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
         .ye-confirm-brand-pill { font-size: 11px; font-weight: 800; color: #0f172a; background: #f1f5f9; border: 1px solid #cbd5e1; padding: 3px 9px; border-radius: 999px; }
-        .ye-confirm-title { font-size: 15.5px; font-weight: 800; color: #0f172a; line-height: 1.25; }
-        .ye-confirm-desc { font-size: 12.5px; color: #475569; line-height: 1.45; }
+        .ye-confirm-title { font-size: 15.5px; font-weight: 800; color: #0f172a; }
+        .ye-confirm-desc { font-size: 12.5px; color: #475569; }
         .ye-confirm-prod-box { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 9px; background: #f8fafc; border: 1px solid #e2e8f0; }
         .ye-confirm-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 2px; }
         .ye-btn-cancel-modal { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; padding: 8px 14px; border-radius: 8px; font-size: 12.5px; font-weight: 700; cursor: pointer; }
         .ye-btn-confirm-del { background: #dc2626; color: #ffffff; border: none; padding: 8px 14px; border-radius: 8px; font-size: 12.5px; font-weight: 800; cursor: pointer; }
 
+        /* Dark Mode */
+        .ye-admin-dark { background: #0b1120; color: #f8fafc; }
+        .ye-admin-dark .ye-tab-bar { background: #1e293b; }
+        .ye-admin-dark .ye-tab-btn { color: #94a3b8; }
+        .ye-admin-dark .ye-tab-btn.active { background: #0f172a; color: #f8fafc; }
+        .ye-admin-dark .ye-admin-card,
+        .ye-admin-dark .ye-pm-card,
+        .ye-admin-dark .ye-prod-card,
+        .ye-admin-dark .ye-confirm-card { background: #111827; border-color: #1f2937; color: #f8fafc; }
+        .ye-admin-dark .ye-pm-title,
+        .ye-admin-dark .ye-confirm-title { color: #f8fafc; }
+        .ye-admin-dark .ye-admin-input,
+        .ye-admin-dark .ye-search-input,
+        .ye-admin-dark .ye-select,
+        .ye-admin-dark .ye-page-btn { background: #1e293b; color: #f8fafc; border-color: #334155; }
+        .ye-admin-dark .ye-img-slot-box,
+        .ye-admin-dark .ye-confirm-prod-box { background: #0f172a; border-color: #334155; }
+        .ye-admin-dark .ye-img-slot-preview,
+        .ye-admin-dark .ye-prod-thumb { background: #1e293b; border-color: #334155; }
+
+        @media (max-width: 720px) {
+          .ye-img-slots-grid { grid-template-columns: 1fr; }
+        }
         @media (max-width: 640px) {
           .ye-admin-root { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); gap: 10px; }
-          .ye-tab-bar { gap: 3px; padding: 3px; }
-          .ye-tab-btn { padding: 5.5px 7px; font-size: 11px; border-radius: 6px; }
-          .ye-admin-card { padding: 10px; gap: 8px; }
-          .ye-pm-card { padding: 11px 12px; gap: 10px; border-radius: 10px; }
-          .ye-pm-title { font-size: 13.5px; }
-          .ye-admin-toolbar-actions { margin-top: 6px; }
           .ye-admin-two-col { grid-template-columns: 1fr; }
-          .ye-btn-primary, .ye-btn-edit { padding: 5.5px 9px; font-size: 11px; }
-          .ye-btn-black, .ye-btn-logout-red { padding: 6.5px 11px; font-size: 11px; border-radius: 7px; }
-
           .ye-filter-row { gap: 6px; }
-          .ye-search-input { padding: 8px 10px; font-size: 12.5px; }
-          .ye-select { padding: 8px 8px; font-size: 11.5px; max-width: 126px; }
-
-          .ye-prod-card { padding: 7px 8px; gap: 8px; }
-          .ye-prod-thumb { width: 38px; height: 38px; }
-          .ye-btn-edit, .ye-btn-del, .ye-btn-call { padding: 4px 8px; font-size: 11px; }
-          .ye-page-btn { padding: 4.5px 8px; font-size: 11.5px; min-width: 28px; }
+          .ye-select { max-width: 126px; }
         }
       `}</style>
 
@@ -460,12 +569,17 @@ const Admin = ({
           <div className="ye-pm-card">
             <div className="ye-admin-top-bar">
               <div className="ye-pm-title-wrap">
-                
                 <strong className="ye-pm-title">
-                  {editingId ? 'Edit Product (Photo / Specs / Status)' : 'Product Management'}
+                  {editingId ? 'Edit Product (3 Images / Specs)' : 'Product Management'}
                 </strong>
               </div>
               <div className="ye-admin-toolbar-actions">
+                <button type="button" onClick={handleRefreshProductsClick} className="ye-btn-edit">
+                  {refreshingProducts ? 'Refreshing...' : 'Refresh'}
+                </button>
+                <button type="button" onClick={exportProductsPDF} className="ye-btn-primary">
+                  Export PDF
+                </button>
                 <button type="button" onClick={() => setShowAddForm((v) => !v)} className="ye-btn-black">
                   <span>{showAddForm ? '−' : '+'}</span>
                   <span>{showAddForm ? 'Hide Form' : 'Add Product'}</span>
@@ -489,10 +603,52 @@ const Admin = ({
 
                 <div className="ye-admin-two-col">
                   <input className="ye-admin-input" placeholder="Price (e.g. ₹8,500 / Unit)" value={price} onChange={(e) => setPrice(e.target.value)} style={{ fontWeight: 700 }} />
-                  
+                  <select className="ye-admin-input" value={status} onChange={(e) => setStatus(e.target.value)}>
+                    <option value="live">Live</option>
+                    <option value="in_stock">In Stock</option>
+                    <option value="made_to_order">Made to Order</option>
+                    <option value="draft">Draft</option>
+                    <option value="out_of_stock">Out of Stock</option>
+                  </select>
                 </div>
 
-                
+                {/* 3 Image Upload Slots (Max 2MB each, no crop) */}
+                <div>
+                  <div style={{ fontWeight: 700, fontSize: 12.5, marginBottom: 6, color: '#475569' }}>
+                    Product Images (3 Slots • Front / Back / Side • Max 2 MB each)
+                  </div>
+                  <div className="ye-img-slots-grid">
+                    {imageSlots.map((slot, idx) => {
+                      const activePreview = slot.preview || slot.existingUrl;
+                      return (
+                        <div key={idx} className="ye-img-slot-box">
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 11.5, fontWeight: 700 }}>
+                            <span>Image {idx + 1}</span>
+                            {slot.file && <span style={{ color: '#059669' }}>{(slot.file.size / 1024).toFixed(0)} KB</span>}
+                          </div>
+
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={(e) => handleSlotFileChange(idx, e)}
+                            style={{ fontSize: 11 }}
+                          />
+
+                          {activePreview && (
+                            <>
+                              <img src={activePreview} alt={`Slot ${idx + 1}`} className="ye-img-slot-preview" />
+                              <div style={{ display: 'flex', gap: 5 }}>
+                                <button type="button" onClick={() => clearSlot(idx)} className="ye-btn-del" style={{ flex: 1 }}>
+                                  Clear
+                                </button>
+                              </div>
+                            </>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
 
                 <div>
                   <div style={{ fontWeight: 600, fontSize: 12.5, marginBottom: 6, color: '#475569' }}>Dynamic Specs</div>
@@ -509,21 +665,6 @@ const Admin = ({
                 </div>
 
                 <textarea rows="3" className="ye-admin-input" placeholder="Description" value={description} onChange={(e) => setDescription(e.target.value)} />
-
-                <div style={{ display: 'grid', gap: 8 }}>
-                  <input type="file" accept="image/*" onChange={handleFileChange} className="ye-admin-input" style={{ borderStyle: 'dashed', background: '#f8fafc' }} />
-                  {(previewUrl || currentImageUrl) && (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 8, border: '1px solid #e2e8f0', borderRadius: 8, background: '#f8fafc' }}>
-                      <img src={previewUrl || currentImageUrl} alt="Preview" style={{ width: 56, height: 56, objectFit: 'contain', borderRadius: 6, background: '#fff' }} />
-                      <div style={{ flex: 1, fontSize: 12, color: '#334155' }}>
-                        <strong>{previewUrl ? 'New Photo (Will Replace)' : 'Current Saved Photo'}</strong>
-                      </div>
-                      {previewUrl && (
-                        <button type="button" onClick={() => { setImageFile(null); setPreviewUrl(''); }} className="ye-btn-del">Clear</button>
-                      )}
-                    </div>
-                  )}
-                </div>
 
                 <div style={{ display: 'flex', gap: 8 }}>
                   <button type="submit" disabled={submitting} className="ye-btn-amber" style={{ flex: 1 }}>
@@ -560,13 +701,13 @@ const Admin = ({
               {paginatedProducts.map((p) => (
                 <div key={p.id || p._id} className="ye-prod-card">
                   <div className="ye-prod-left">
-                    <img src={p.imageUrl || p.image || ''} alt={p.name} className="ye-prod-thumb" />
+                    <img src={p.imageUrl || p.image || (Array.isArray(p.images) ? p.images[0] : '') || ''} alt={p.name} className="ye-prod-thumb" />
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontWeight: 700, fontSize: 12.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {p.name}
                       </div>
                       <div style={{ fontSize: 11, color: '#64748b', marginTop: 1, display: 'flex', gap: 5, flexWrap: 'wrap', alignItems: 'center' }}>
-                        {p.price && <span style={{ color: '#0f172a', fontWeight: 700 }}>{String(p.price).includes('₹') ? p.price : `₹${p.price}`}</span>}
+                        {p.price && <span style={{ fontWeight: 700 }}>{String(p.price).includes('₹') ? p.price : `₹${p.price}`}</span>}
                         <span>• {p.category || 'Control Panels'}</span>
                       </div>
                     </div>
@@ -581,15 +722,9 @@ const Admin = ({
               ))}
             </div>
 
-            {/* Left-aligned Pagination Controls */}
             {filteredProducts.length > 0 && (
               <div className="ye-pagination-bar" role="navigation" aria-label="Products pagination">
-                <button
-                  type="button"
-                  className="ye-page-btn"
-                  disabled={safePage <= 1}
-                  onClick={() => goToPage(safePage - 1)}
-                >
+                <button type="button" className="ye-page-btn" disabled={safePage <= 1} onClick={() => goToPage(safePage - 1)}>
                   ← Prev
                 </button>
                 {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => (
@@ -602,15 +737,9 @@ const Admin = ({
                     {pageNum}
                   </button>
                 ))}
-                <button
-                  type="button"
-                  className="ye-page-btn"
-                  disabled={safePage >= totalPages}
-                  onClick={() => goToPage(safePage + 1)}
-                >
+                <button type="button" className="ye-page-btn" disabled={safePage >= totalPages} onClick={() => goToPage(safePage + 1)}>
                   Next →
                 </button>
-                
               </div>
             )}
           </div>
@@ -624,7 +753,7 @@ const Admin = ({
             <strong style={{ fontSize: 14.5 }}>Inquiries Inbox ({filteredInquiries.length})</strong>
             <div style={{ display: 'flex', gap: 6 }}>
               <button type="button" onClick={loadInquiries} className="ye-btn-edit">{loadingInquiries ? 'Syncing...' : 'Refresh'}</button>
-              <button type="button" onClick={exportInquiriesCSV} className="ye-btn-primary">Export CSV</button>
+              <button type="button" onClick={exportInquiriesPDF} className="ye-btn-primary">Export PDF</button>
             </div>
           </div>
 
@@ -656,23 +785,22 @@ const Admin = ({
           <div className="ye-prod-list">
             {filteredInquiries.map((inq) => {
               const id = inq.id || inq._id;
-              const mailSubject = encodeURIComponent(`Quotation: ${inq.productName || 'Product Inquiry'}`);
-              const mailBody = encodeURIComponent(`Namaste ${inq.name || ''},\n\nRegarding your inquiry for ${inq.productName || ''}.`);
+              const clickedLabel = inq.type === 'call' ? 'Call' : 'Get Best Price';
+              const clickedTime = formatClickTime(inq.clickedAt || inq.createdAt);
               return (
                 <div key={id} className="ye-prod-card" style={{ alignItems: 'flex-start' }}>
                   <div style={{ flex: 1, display: 'grid', gap: 3 }}>
                     <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
-                      <strong style={{ fontSize: 13 }}>{inq.name || 'Customer'}</strong>
-                      {inq.company && <span style={{ fontSize: 11.5, color: '#64748b' }}>• {inq.company}</span>}
+                      <strong style={{ fontSize: 13 }}>{inq.name || 'Website Visitor'}</strong>
+                      {inq.phone && <span style={{ fontSize: 12, fontWeight: 700, color: '#0f766e' }}>• {inq.phone}</span>}
+                      <span className="ye-kpi-badge" style={{ background: '#e0f2fe', color: '#0369a1' }}>{clickedLabel}</span>
                       <span className="ye-kpi-badge" style={{ background: '#dbeafe', color: '#1d4ed8' }}>{inq.status || 'new'}</span>
                     </div>
-                    <div style={{ fontSize: 12.5, fontWeight: 700, color: '#0f2942' }}>{inq.productName || 'General Inquiry'}</div>
-                    <div style={{ fontSize: 11.5, color: '#475569' }}>{inq.phone} • {inq.email}</div>
-                    {inq.message && <div style={{ fontSize: 12, color: '#334155' }}>{inq.message}</div>}
+                    <div style={{ fontSize: 12.5, fontWeight: 700 }}>{inq.productName || 'General Inquiry'}</div>
+                    <div style={{ fontSize: 11.5, color: '#64748b' }}>Clicked at: {clickedTime}</div>
                   </div>
                   <div className="ye-action-row">
-                    {inq.phone && <a href={`tel:${inq.phone}`} className="ye-btn-call">Call Now</a>}
-                    {inq.email && <a href={`mailto:${inq.email}?subject=${mailSubject}&body=${mailBody}`} className="ye-btn-edit">Email Quote</a>}
+                    {inq.phone && <a href={`tel:${inq.phone.replace(/\s+/g, '')}`} className="ye-btn-call">Call Now</a>}
                     <select className="ye-select" style={{ width: 'auto' }} value={inq.status || 'new'} onChange={(e) => updateInquiryStatus(id, e.target.value)}>
                       <option value="new">New</option>
                       <option value="contacted">Contacted</option>
@@ -680,17 +808,12 @@ const Admin = ({
                       <option value="won">Won</option>
                       <option value="closed">Closed</option>
                     </select>
+                    <button type="button" onClick={() => handleDeleteInquiry(id)} className="ye-btn-del">Delete</button>
                   </div>
                 </div>
               );
             })}
           </div>
-
-          {filteredInquiries.length === 0 && (
-            <div style={{ textAlign: 'center', padding: 20, color: '#64748b', fontSize: 12.5, border: '1px dashed #cbd5e1', borderRadius: 8 }}>
-              Abhi koi inquiry nahi hai. `home.jsx` / `products.jsx` aur `App.jsx` connect hone ke baad leads yahan aayengi.
-            </div>
-          )}
         </div>
       )}
 
@@ -783,14 +906,10 @@ const Admin = ({
 
             <div className="ye-confirm-prod-box">
               {(deleteTarget.imageUrl || deleteTarget.image) && (
-                <img
-                  src={deleteTarget.imageUrl || deleteTarget.image}
-                  alt={deleteTarget.name}
-                  className="ye-prod-thumb"
-                />
+                <img src={deleteTarget.imageUrl || deleteTarget.image} alt={deleteTarget.name} className="ye-prod-thumb" />
               )}
               <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: 13, fontWeight: 800, color: '#0f172a', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                <div style={{ fontSize: 13, fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                   {deleteTarget.name}
                 </div>
                 <div style={{ fontSize: 11.5, color: '#64748b' }}>
@@ -801,20 +920,10 @@ const Admin = ({
             </div>
 
             <div className="ye-confirm-actions">
-              <button
-                type="button"
-                disabled={deleting}
-                onClick={() => setDeleteTarget(null)}
-                className="ye-btn-cancel-modal"
-              >
+              <button type="button" disabled={deleting} onClick={() => setDeleteTarget(null)} className="ye-btn-cancel-modal">
                 Cancel
               </button>
-              <button
-                type="button"
-                disabled={deleting}
-                onClick={confirmDeleteProduct}
-                className="ye-btn-confirm-del"
-              >
+              <button type="button" disabled={deleting} onClick={confirmDeleteProduct} className="ye-btn-confirm-del">
                 {deleting ? 'Deleting...' : 'OK, Delete'}
               </button>
             </div>
