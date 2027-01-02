@@ -65,6 +65,12 @@ const Homepage = () => {
     phone: '+91 8298504735',
     email: 'saurabhyadav1621101@gmail.com',
     gst: '06ASVPY3647G1ZY',
+    ceo: 'Saurabh Yadav (CEO)',
+    addressLine1: 'Ground Floor, Main Market Road,',
+    addressLine2: 'Faridabad - 121001, Haryana, India',
+    gstRegDate: '30-10-2017',
+    legalStatus: 'Proprietorship',
+    businessNature: 'Trader - Wholesaler',
     adminPassword: 'admin123'
   };
 
@@ -373,6 +379,7 @@ const Homepage = () => {
   };
 
   const totalInquiryQty = inquiryList.reduce((acc, item) => acc + item.qty, 0);
+  const isAdminView = activeTab === 'admin';
 
   return (
     <div
@@ -436,13 +443,13 @@ const Homepage = () => {
       )}
 
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@700;800&family=Plus+Jakarta Sans:wght@500;600;700;800&display=swap');
 
         input::-ms-reveal, input::-ms-clear { display: none !important; }
         input::-webkit-contacts-auto-fill-button, input::-webkit-credentials-auto-fill-button { display: none !important; }
 
         * { box-sizing: border-box; }
-        html { scroll-behavior: smooth; }
+        html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
         body { margin: 0; padding: 0; -webkit-font-smoothing: antialiased; }
 
         .ye-home-light input,
@@ -530,6 +537,161 @@ const Homepage = () => {
           background: linear-gradient(90deg, #1e293b 25%, #334155 50%, #1e293b 75%) !important;
           background-size: 200% 100% !important;
         }
+        .ye-home-dark .ye-info-section {
+          background-color: #0b1324 !important;
+          border-top-color: #1e293b !important;
+        }
+        .ye-home-dark .ye-info-card {
+          background-color: #111827 !important;
+          border-color: #1f2937 !important;
+          color: #f8fafc !important;
+        }
+        .ye-home-dark .ye-timeline-line {
+          background-color: #475569 !important;
+        }
+        .ye-home-dark .ye-timeline-badge {
+          background-color: #1e293b !important;
+          border-color: #334155 !important;
+          color: #fbbf24 !important;
+        }
+        .ye-home-dark .ye-contact-icon {
+          background-color: #1e293b !important;
+          color: #e2e8f0 !important;
+        }
+        .ye-home-dark .ye-contact-link {
+          color: #38bdf8 !important;
+        }
+
+        /* About Us & Contact Sections Above Footer */
+        .ye-info-section {
+          background-color: #f8fafc;
+          border-top: 1px solid #cbd5e1;
+          padding: 32px 0;
+          width: 100%;
+        }
+        .ye-info-grid {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 20px;
+          align-items: stretch;
+        }
+        .ye-info-card {
+          background-color: #ffffff;
+          border: 1px solid #e2e8f0;
+          border-radius: 6px;
+          padding: 24px 22px;
+          box-shadow: 0 2px 10px rgba(15, 41, 66, 0.04);
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          text-align: center;
+        }
+        .ye-info-title {
+          margin: 0 0 14px;
+          font-size: 17px;
+          font-weight: 800;
+          color: #0f2942;
+          padding-bottom: 6px;
+          border-bottom: 2px solid #d97706;
+          display: inline-block;
+        }
+        .ye-home-dark .ye-info-title {
+          color: #f8fafc;
+        }
+        .ye-about-summary {
+          margin: 0 0 18px;
+          font-size: 14px;
+          line-height: 1.65;
+          max-width: 520px;
+          color: #334155;
+        }
+        .ye-home-dark .ye-about-summary {
+          color: #cbd5e1;
+        }
+        .ye-timeline-list {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          width: 100%;
+        }
+        .ye-timeline-step {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          text-align: center;
+        }
+        .ye-timeline-badge {
+          width: 34px;
+          height: 34px;
+          border-radius: 50%;
+          background-color: #ecfdf5;
+          border: 1.5px solid #10b981;
+          color: #047857;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 14px;
+          margin-bottom: 6px;
+        }
+        .ye-timeline-label {
+          font-size: 12px;
+          font-weight: 700;
+          color: #64748b;
+        }
+        .ye-home-dark .ye-timeline-label {
+          color: #94a3b8;
+        }
+        .ye-timeline-value {
+          font-size: 14px;
+          font-weight: 800;
+          color: #0f172a;
+          margin-top: 2px;
+        }
+        .ye-home-dark .ye-timeline-value {
+          color: #f8fafc;
+        }
+        .ye-timeline-line {
+          width: 1.5px;
+          height: 22px;
+          background-color: #cbd5e1;
+          margin: 6px 0;
+        }
+        .ye-contact-rows {
+          display: flex;
+          flex-direction: column;
+          gap: 16px;
+          width: 100%;
+          max-width: 460px;
+          margin-top: 6px;
+        }
+        .ye-contact-row {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 6px;
+          text-align: center;
+        }
+        .ye-contact-icon {
+          width: 32px;
+          height: 32px;
+          border-radius: 50%;
+          background-color: #e2e8f0;
+          color: #334155;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 13px;
+          flex-shrink: 0;
+        }
+        .ye-contact-link {
+          color: #0f766e;
+          font-weight: 800;
+          font-size: 15px;
+          text-decoration: none;
+        }
+        .ye-contact-link:hover {
+          text-decoration: underline;
+        }
 
         /* Clean Professional Static Hero Banner */
         .ye-hero-banner-wrap {
@@ -544,8 +706,6 @@ const Homepage = () => {
           border: 1px solid #cbd5e1;
           background-color: #0f172a;
           box-shadow: 0 8px 24px rgba(15, 41, 66, 0.08);
-          
-          
           transform: translateZ(0);
         }
         .ye-hero-banner img {
@@ -944,6 +1104,18 @@ const Homepage = () => {
           .desktop-only { display: none !important; }
           .mobile-only { display: flex !important; }
 
+          /* Prevent mobile Safari/Chrome input auto-zoom on tap */
+          input,
+          textarea,
+          .ye-search-input {
+            font-size: 16px !important;
+          }
+
+          .ye-info-section { padding: 20px 0; }
+          .ye-info-grid { grid-template-columns: 1fr; gap: 14px; }
+          .ye-info-card { padding: 18px 16px; }
+          .ye-about-summary { font-size: 13px; }
+
           .ye-hero-banner-wrap { padding-top: 10px; margin-bottom: 12px; }
           .ye-hero-banner {
             aspect-ratio: 16 / 8.5;
@@ -978,28 +1150,36 @@ const Homepage = () => {
           .ye-mobile-top-strip { display: none !important; }
           .responsive-container { padding: 0 11px; }
           .header-main-row { padding: 9px 0; gap: 8px; }
-          .ye-mobile-main { padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)) !important; }
+          .ye-mobile-main { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important; }
 
+          /* Glass footer bar matching header Menu & Dark Mode pill style */
           .ye-mobile-bottom-nav {
             position: fixed;
-            left: 0;
-            right: 0;
-            bottom: 0;
+            left: 12px;
+            right: 12px;
+            bottom: calc(10px + env(safe-area-inset-bottom, 0px));
             z-index: 4200;
             display: grid !important;
             grid-template-columns: repeat(4, 1fr);
-            gap: 0;
-            background: #0f172a;
-            border-top: 1px solid #1e293b;
-            border-radius: 0;
-            padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
-            box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.25);
+            gap: 6px;
+            background: rgba(241, 245, 249, 0.78);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(15, 41, 66, 0.16);
+            border-radius: 18px;
+            padding: 6px;
+            box-shadow: 0 8px 24px rgba(15, 41, 66, 0.14);
+          }
+          .ye-home-dark .ye-mobile-bottom-nav {
+            background: rgba(15, 23, 42, 0.76);
+            border-color: rgba(251, 191, 36, 0.25);
+            box-shadow: 0 10px 28px rgba(2, 6, 23, 0.45);
           }
           .ye-mobile-bottom-btn span:first-child { font-size: 20px; line-height: 1; }
           .ye-mobile-bottom-btn {
             background: transparent;
             border: none;
-            color: #e2e8f0;
+            color: #0f2942;
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -1007,14 +1187,28 @@ const Homepage = () => {
             gap: 2px;
             font-size: 10px;
             font-weight: 700;
-            padding: 6px 4px;
-            border-radius: 0;
+            padding: 8px 4px;
+            border-radius: 13px;
             cursor: pointer;
             text-decoration: none;
-            transition: transform 0.18s ease, background-color 0.2s ease, color 0.2s ease;
+            transition: transform 0.18s ease, background-color 0.22s ease, color 0.22s ease;
           }
-          .ye-mobile-bottom-btn:active { transform: scale(0.94); }
-          .ye-mobile-bottom-btn.active { color: #ffffff; background: #1e293b; }
+          .ye-home-dark .ye-mobile-bottom-btn {
+            color: #e2e8f0;
+          }
+          .ye-mobile-bottom-btn:active {
+            transform: scale(0.94);
+            background: rgba(15, 23, 42, 0.28);
+            color: #ffffff;
+          }
+          .ye-mobile-bottom-btn.active {
+            color: #ffffff;
+            background: rgba(15, 23, 42, 0.72);
+          }
+          .ye-home-dark .ye-mobile-bottom-btn.active {
+            color: #fbbf24;
+            background: rgba(2, 6, 23, 0.68);
+          }
           .ye-mobile-menu-btn {
             background: #f1f5f9 !important;
             color: #0f2942 !important;
@@ -1027,7 +1221,7 @@ const Homepage = () => {
             justify-content: center !important;
             box-shadow: 0 2px 8px rgba(15, 41, 66, 0.08);
           }
-          .ye-mobile-footer { padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px)) !important; }
+          .ye-mobile-footer { padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)) !important; }
           .mobile-brand-title { font-size: 16.5px !important; letter-spacing: 0.5px !important; }
           .mobile-brand-sub { font-size: 9.5px !important; letter-spacing: 2px !important; }
           .mobile-search-wrap { padding-bottom: 10px; flex-direction: column; gap: 6px; }
@@ -1173,29 +1367,31 @@ const Homepage = () => {
               </div>
             </div>
 
-            {/* Desktop Search */}
-            <div className="desktop-only" style={{ flex: '1', maxWidth: '440px' }}>
-              <div className="ye-search-box">
-                <input
-                  type="text"
-                  className="ye-search-input"
-                  aria-label="Search AVR, Battery Chargers, Panel, Relay and more"
-                  value={searchQuery}
-                  onChange={(e) => handleSearchChange(e.target.value)}
-                />
-                {!searchQuery && (
-                  <div className="ye-search-overlay" aria-hidden="true">
-                    <span className="ye-search-fixed"><i className="fa-brands fa-sistrix"></i> Search "</span>
-                    <span className="ye-search-roll-window">
-                      <span key={searchTick} className="ye-search-roll-item">
-                        {SEARCH_ROTATING_ITEMS[searchTick]}
+            {/* Desktop Search (Hidden in Admin Panel) */}
+            {!isAdminView && (
+              <div className="desktop-only" style={{ flex: '1', maxWidth: '440px' }}>
+                <div className="ye-search-box">
+                  <input
+                    type="text"
+                    className="ye-search-input"
+                    aria-label="Search AVR, Battery Chargers, Panel, Relay and more"
+                    value={searchQuery}
+                    onChange={(e) => handleSearchChange(e.target.value)}
+                  />
+                  {!searchQuery && (
+                    <div className="ye-search-overlay" aria-hidden="true">
+                      <span className="ye-search-fixed"><i className="fa-brands fa-sistrix"></i> Search "</span>
+                      <span className="ye-search-roll-window">
+                        <span key={searchTick} className="ye-search-roll-item">
+                          {SEARCH_ROTATING_ITEMS[searchTick]}
+                        </span>
                       </span>
-                    </span>
-                    <span className="ye-search-fixed"></span>
-                  </div>
-                )}
+                      <span className="ye-search-fixed"></span>
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
+            )}
 
             {/* Desktop Right Buttons */}
             <div className="desktop-only" style={{ gap: '10px', alignItems: 'center' }}>
@@ -1371,31 +1567,31 @@ const Homepage = () => {
             </div>
           </div>
 
-          {/* Mobile Search Bar */}
-          <div className="mobile-only mobile-search-wrap">
-            <div className="ye-search-box">
-
-              
-              <input
-                type="text"
-                className="ye-search-input"
-                aria-label="Search AVR, Battery Chargers, Panel, Relay and more"
-                value={searchQuery}
-                onChange={(e) => handleSearchChange(e.target.value)}
-              />
-              {!searchQuery && (
-                <div className="ye-search-overlay" aria-hidden="true">
-                  <span className="ye-search-fixed"><i className="fa-brands fa-sistrix"></i> Search "</span>
-                  <span className="ye-search-roll-window">
-                    <span key={searchTick} className="ye-search-roll-item">
-                      {SEARCH_ROTATING_ITEMS[searchTick]}
+          {/* Mobile Search Bar (Completely hidden on Admin Panel) */}
+          {!isAdminView && (
+            <div className="mobile-only mobile-search-wrap">
+              <div className="ye-search-box">
+                <input
+                  type="text"
+                  className="ye-search-input"
+                  aria-label="Search AVR, Battery Chargers, Panel, Relay and more"
+                  value={searchQuery}
+                  onChange={(e) => handleSearchChange(e.target.value)}
+                />
+                {!searchQuery && (
+                  <div className="ye-search-overlay" aria-hidden="true">
+                    <span className="ye-search-fixed"><i className="fa-brands fa-sistrix"></i> Search "</span>
+                    <span className="ye-search-roll-window">
+                      <span key={searchTick} className="ye-search-roll-item">
+                        {SEARCH_ROTATING_ITEMS[searchTick]}
+                      </span>
                     </span>
-                  </span>
-                  <span className="ye-search-fixed"></span>
-                </div>
-              )}
+                    <span className="ye-search-fixed"></span>
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Desktop Nav */}
           <nav
@@ -1799,7 +1995,7 @@ const Homepage = () => {
                                 border: 'none',
                                 padding: '9px 10px',
                                 borderRadius: '3px',
-                                fontWeight: 700,
+                                fontWeight: '700',
                                 fontSize: '12.5px',
                                 cursor: 'pointer'
                               }}
@@ -2053,7 +2249,7 @@ const Homepage = () => {
                 placeholder="Admin ID"
                 value={adminIdInput}
                 onChange={(e) => setAdminIdInput(e.target.value)}
-                style={{ width: '100%', padding: '10px 12px', borderRadius: '4px', border: '1px solid #334155', backgroundColor: '#1e293b', color: '#f8fafc', fontSize: '14px' }}
+                style={{ width: '100%', padding: '10px 12px', borderRadius: '4px', border: '1px solid #334155', backgroundColor: '#1e293b', color: '#f8fafc', fontSize: '16px' }}
               />
 
               <div>
@@ -2075,7 +2271,7 @@ const Homepage = () => {
                       border: `1px solid ${fallingDots.length > 0 ? '#ef4444' : '#334155'}`,
                       backgroundColor: '#1e293b',
                       color: '#f8fafc',
-                      fontSize: '14px'
+                      fontSize: '16px'
                     }}
                   />
                   <button
@@ -2134,6 +2330,114 @@ const Homepage = () => {
           </div>
         </div>
       )}
+
+      {/* About Us & Contact Details Section (Above Footer) */}
+      <section className="ye-info-section" aria-label="About Us and Contact Details">
+        <div className="responsive-container">
+          <div className="ye-info-grid">
+            {/* 1. About Us Timeline */}
+            <div className="ye-info-card">
+              <h2 className="ye-info-title">About Us</h2>
+              <p className="ye-about-summary">
+                We <strong>&ldquo;{companyInfo.name} {companyInfo.subName}&rdquo;</strong> are a Wholesale Trader of an
+                extensive array of Automatic Voltage Regulator, Genset Controller, RRA Assembly Unit, Genset Stop Solenoid,
+                Relay Card, etc.
+              </p>
+
+              <div className="ye-timeline-list">
+                <div className="ye-timeline-step">
+                  <span className="ye-timeline-badge" aria-hidden="true">
+                    <i className="fa-solid fa-globe"></i>
+                  </span>
+                  <span className="ye-timeline-label">Nature of Business</span>
+                  <span className="ye-timeline-value">{companyInfo.businessNature}</span>
+                </div>
+
+                <div className="ye-timeline-line" aria-hidden="true" />
+
+                <div className="ye-timeline-step">
+                  <span className="ye-timeline-badge" aria-hidden="true">
+                    <i className="fa-solid fa-industry"></i>
+                  </span>
+                  <span className="ye-timeline-label">GST Registration Date</span>
+                  <span className="ye-timeline-value">{companyInfo.gstRegDate}</span>
+                </div>
+
+                <div className="ye-timeline-line" aria-hidden="true" />
+
+                <div className="ye-timeline-step">
+                  <span className="ye-timeline-badge" aria-hidden="true">
+                    <i className="fa-solid fa-scale-balanced"></i>
+                  </span>
+                  <span className="ye-timeline-label">Legal Status of Firm</span>
+                  <span className="ye-timeline-value">{companyInfo.legalStatus}</span>
+                </div>
+
+                <div className="ye-timeline-line" aria-hidden="true" />
+
+                <div className="ye-timeline-step">
+                  <span className="ye-timeline-badge" aria-hidden="true">
+                    <i className="fa-solid fa-file-lines"></i>
+                  </span>
+                  <span className="ye-timeline-label">GST No.</span>
+                  <span className="ye-timeline-value">{companyInfo.gst}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* 2. Contact Details */}
+            <div className="ye-info-card">
+              <h2 className="ye-info-title">Contact Details</h2>
+
+              <div className="ye-contact-rows">
+                <div className="ye-contact-row">
+                  <span className="ye-contact-icon" aria-hidden="true">
+                    <i className="fa-solid fa-phone"></i>
+                  </span>
+                  <a href={`tel:${companyInfo.phone}`} className="ye-contact-link">
+                    {companyInfo.phone}
+                  </a>
+                </div>
+
+                <div className="ye-contact-row">
+                  <span className="ye-contact-icon" aria-hidden="true">
+                    <i className="fa-solid fa-user"></i>
+                  </span>
+                  <div className="ye-timeline-value">{companyInfo.ceo}</div>
+                </div>
+
+                <div className="ye-contact-row">
+                  <span className="ye-contact-icon" aria-hidden="true">
+                    <i className="fa-solid fa-location-dot"></i>
+                  </span>
+                  <div style={{ lineHeight: 1.55 }}>
+                    <div className="ye-timeline-value">
+                      {companyInfo.name} {companyInfo.subName}
+                    </div>
+                    <div className="ye-muted-text" style={{ fontSize: '13.5px', color: '#475569' }}>
+                      {companyInfo.addressLine1}
+                    </div>
+                    <div className="ye-muted-text" style={{ fontSize: '13.5px', color: '#475569' }}>
+                      {companyInfo.addressLine2}
+                    </div>
+                    <a
+                      href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                        `${companyInfo.name} ${companyInfo.subName} ${companyInfo.addressLine1} ${companyInfo.addressLine2}`
+                      )}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="ye-contact-link"
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '13.5px', marginTop: '6px' }}
+                    >
+                      <i className="fa-solid fa-diamond-turn-right"></i> Get Directions
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
 
       {/* Mobile Fixed Bottom Nav */}
       <nav className="mobile-only ye-mobile-bottom-nav" aria-label="Mobile Navigation">
